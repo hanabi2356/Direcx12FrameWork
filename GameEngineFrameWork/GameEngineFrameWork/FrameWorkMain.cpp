@@ -70,7 +70,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		ImGui_ImplDX12_NewFrame();
 		ImGui_ImplWin32_NewFrame();
 		ImGui::NewFrame();
-		ImGui::ShowDemoWindow(); // ¡ç Å×½ºÆ® ÇÙ½É
 		ImGui::Render();
 
 		graphics->BeginFrame(&camera);

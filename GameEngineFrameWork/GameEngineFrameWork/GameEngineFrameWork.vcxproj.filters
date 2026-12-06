@@ -113,9 +113,6 @@
     <ClCompile Include="..\..\SDK\imgui-master\imgui.cpp">
       <Filter>ImGui</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\SDK\imgui-master\imgui_demo.cpp">
-      <Filter>ImGui</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\SDK\imgui-master\imgui_draw.cpp">
       <Filter>ImGui</Filter>
     </ClCompile>
