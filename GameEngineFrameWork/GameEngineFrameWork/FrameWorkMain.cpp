@@ -55,10 +55,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	camera.SetBackgroundColor(color);
 
+	Scene scene("SampleScene");
+
 	while (window.ProcessMessages())
 	{
 		engine.Update();
 
+		scene.Update();
 		camera.Update();
 
 		engine.Render(&camera);

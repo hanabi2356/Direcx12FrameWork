@@ -87,6 +87,9 @@
     <ClInclude Include="Transform.h">
       <Filter>Component</Filter>
     </ClInclude>
+    <ClInclude Include="Scene.h">
+      <Filter>Component</Filter>
+    </ClInclude>
     <ClInclude Include="ComponentHeader.h">
       <Filter>Common</Filter>
     </ClInclude>
@@ -106,6 +109,9 @@
     </ClCompile>
     <ClCompile Include="ImGuiLayer.cpp">
       <Filter>ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="Scene.cpp">
+      <Filter>Component</Filter>
     </ClCompile>
     <ClCompile Include="TimeManager.cpp">
       <Filter>Core</Filter>
