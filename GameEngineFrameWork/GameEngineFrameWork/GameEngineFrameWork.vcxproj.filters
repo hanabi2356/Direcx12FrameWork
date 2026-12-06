@@ -54,6 +54,15 @@
     <ClInclude Include="EngineGraphicsCore.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="ISubsystem.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="ImGuiLayer.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
     <ClInclude Include="Singleton.h">
       <Filter>Core</Filter>
     </ClInclude>
@@ -91,6 +100,12 @@
     </ClCompile>
     <ClCompile Include="FrameWorkMain.cpp">
       <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="ImGuiLayer.cpp">
+      <Filter>ImGui</Filter>
     </ClCompile>
     <ClCompile Include="TimeManager.cpp">
       <Filter>Core</Filter>

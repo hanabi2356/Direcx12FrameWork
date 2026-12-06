@@ -1,6 +1,7 @@
 #pragma once
 #include<Windows.h>
 #include"Singleton.h"
+#include"ISubsystem.h"
 #include<unordered_map>
 enum class KeyState
 {
@@ -10,13 +11,23 @@ enum class KeyState
 	Up
 };
 
-class InputManager : public Singleton<InputManager>
+class InputManager : public Singleton<InputManager>, public ISubsystem
 {
 	friend class Singleton<InputManager>;
 
 public:
     void Initialize(int screenWidth, int screenHeight);
 	void Update();
+
+    /// <summary>
+    /// ISubsystem: 화면 크기로 입력 초기화
+    /// </summary>
+    bool OnInitialize(const EngineContext& context) override { Initialize(context.width, context.height); return true; }
+
+    /// <summary>
+    /// ISubsystem: 렌더링 이후 키 상태 전이 (게임 로직이 이번 프레임 입력을 본 뒤에 갱신)
+    /// </summary>
+    void OnLateUpdate() override { Update(); }
 
     // Window::WndProc에서 호출
     void OnKeyDown(WPARAM wParam);

@@ -1,0 +1,49 @@
+#pragma once
+#include<vector>
+#include"ISubsystem.h"
+
+class Camera;
+
+/// <summary>
+/// 등록된 서브시스템의 초기화 / 업데이트 / 렌더 / 종료 순서를 관리한다.
+/// 서브시스템의 소유권은 갖지 않는다.
+/// </summary>
+class Engine
+{
+public:
+	/// <summary>
+	/// 서브시스템을 등록한다. 등록 순서가 곧 초기화·업데이트 순서이다.
+	/// </summary>
+	void Register(ISubsystem* subsystem);
+
+	/// <summary>
+	/// 등록 순서대로 초기화한다. 하나라도 실패하면 false를 반환한다.
+	/// </summary>
+	bool Initialize(const EngineContext& context);
+
+	/// <summary>
+	/// 게임 로직 이전 단계: 모든 서브시스템의 OnUpdate 호출
+	/// </summary>
+	void Update();
+
+	/// <summary>
+	/// 카메라 기준으로 프레임을 그리고, 그 사이에 서브시스템의 OnRender를 호출한다.
+	/// </summary>
+	void Render(Camera* camera);
+
+	/// <summary>
+	/// 렌더링 이후 단계: 모든 서브시스템의 OnLateUpdate 호출
+	/// </summary>
+	void LateUpdate();
+
+	/// <summary>
+	/// GPU 작업 완료를 기다린 뒤, 초기화된 서브시스템을 역순으로 정리한다.
+	/// </summary>
+	void Shutdown();
+
+private:
+	std::vector<ISubsystem*> m_subsystems;
+	size_t m_initializedCount = 0;
+	bool m_isInitialized = false;
+	EngineContext m_context;
+};

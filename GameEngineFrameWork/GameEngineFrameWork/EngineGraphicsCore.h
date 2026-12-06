@@ -1,6 +1,7 @@
 #pragma once
 #include"Common.h"
 #include"Singleton.h"
+#include"ISubsystem.h"
 #include"Camera.h"
 
 using namespace DirectX;
@@ -13,7 +14,7 @@ struct FrameConstant
 	XMMATRIX projection;
 };
 
-class EngineGraphicsCore : public Singleton<EngineGraphicsCore>
+class EngineGraphicsCore : public Singleton<EngineGraphicsCore>, public ISubsystem
 {
 private:
 	/// <summary>
@@ -93,6 +94,16 @@ public:
 	void Clear(Camera::ClearFlags flag, const XMFLOAT4& color, float depth = 1.0f, UINT8 stencil = 0);
 	void SetViewport(const D3D12_VIEWPORT& viewport);
 	void EndFrame();
+
+	/// <summary>
+	/// ISubsystem: 윈도우 핸들과 화면 크기로 디바이스 / 스왑체인 초기화
+	/// </summary>
+	bool OnInitialize(const EngineContext& context) override { return Initialize(context.hWnd, context.width, context.height); }
+
+	/// <summary>
+	/// ISubsystem: 그래픽스 리소스 정리
+	/// </summary>
+	void OnShutdown() override { ShutDown(); }
 
 	int GetClientWidth() const { return m_clientWidth; }
 	int GetClientHeight() const { return m_clientHeight; }

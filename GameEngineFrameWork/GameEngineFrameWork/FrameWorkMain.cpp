@@ -4,11 +4,14 @@
 #include"InputManager.h"
 #include"EngineGraphicsCore.h"
 #include"ComponentHeader.h"
+#include"Engine.h"
+#include"ImGuiLayer.h"
 
-#include "imgui.h"
-#include "imgui_impl_win32.h"
-#include "imgui_impl_dx12.h"
-
+/// <summary>
+/// 프로그램 진입점
+/// 윈도우를 만들고 서브시스템을 Engine에 등록한 뒤 메인 루프를 돌린다.
+/// 새 시스템은 Register 한 줄만 추가하면 초기화 / 업데이트 / 종료에 자동으로 포함된다.
+/// </summary>
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	_In_opt_ HINSTANCE hPrevInstance,
 	_In_ LPWSTR lpCmdLine,
@@ -25,84 +28,44 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	Window window(hInstance, width, height);
 	if (window.Create() == false) return -1;
 
-	auto* graphics = EngineGraphicsCore::GetInstance();
-	if (graphics->Initialize(window.GetHWND(), width, height) == false)return -1;
+	EngineContext context;
+	context.hWnd = window.GetHWND();
+	context.width = width;
+	context.height = height;
 
-	auto* input = InputManager::GetInstance();
-	input->Initialize(width, height);
+	// 등록 순서 = 초기화 / 업데이트 순서, 종료는 역순
+	ImGuiLayer imguiLayer;
+	Engine engine;
+	engine.Register(TimeManager::GetInstance());
+	engine.Register(EngineGraphicsCore::GetInstance());
+	engine.Register(&imguiLayer);                       // Graphics 이후에 등록
+	engine.Register(InputManager::GetInstance());       // LateUpdate에서 키 상태 갱신
 
-	auto* time = TimeManager::GetInstance();
-	time->Initialize();
+	if (engine.Initialize(context) == false)
+	{
+		engine.Shutdown();
+		return -1;
+	}
 
 	Camera camera;
 	camera.SetAspectRatio(static_cast<float>(width) / height);
 	camera.SetPosition(XMVectorSet(0.0f, 1.0f, -5.0f, 1.0f));
 	camera.SetLookAt(XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f));
 
-	// ---- ImGui Test ----
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
-	ImGui::StyleColorsDark();
-	ImGui_ImplWin32_Init(window.GetHWND());
-
-	ID3D12DescriptorHeap* srvHeap = graphics->GetImGuiSrvHeap(); // 직접 만든 SRV 힙
-
-	ImGui_ImplDX12_InitInfo initInfo = {};
-	initInfo.Device = graphics->GetDevice();
-	initInfo.CommandQueue = graphics->GetCommandQueue(); // 필수
-	initInfo.NumFramesInFlight = 2;
-	initInfo.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
-	initInfo.SrvDescriptorHeap = srvHeap;
-	initInfo.LegacySingleSrvCpuDescriptor = srvHeap->GetCPUDescriptorHandleForHeapStart();
-	initInfo.LegacySingleSrvGpuDescriptor = srvHeap->GetGPUDescriptorHandleForHeapStart();
-	ImGui_ImplDX12_Init(&initInfo);
-
 	XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	camera.SetBackgroundColor(color);
 
-	
-
 	while (window.ProcessMessages())
 	{
-		time->Update();
+		engine.Update();
+
 		camera.Update();
 
-		ImGui_ImplDX12_NewFrame();
-		ImGui_ImplWin32_NewFrame();
-		ImGui::NewFrame();
-		ImGui::Render();
-
-		graphics->BeginFrame(&camera);
-
-		const auto& rect = camera.GetViewportRect();
-		D3D12_VIEWPORT vp = {};
-		vp.TopLeftX = rect.x * width;
-		vp.TopLeftY = rect.y * height;
-		vp.Width = rect.z * width;
-		vp.Height = rect.w * height;
-		vp.MinDepth = 0.0f;
-		vp.MaxDepth = 1.0f;
-		graphics->SetViewport(vp);
-
-		graphics->Clear(camera.GetClearFlags(), camera.GetBackgroundColor());
-
-		ID3D12DescriptorHeap* heaps[] = { srvHeap };
-		graphics->GetCommandList()->SetDescriptorHeaps(1, heaps);
-		ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), graphics->GetCommandList());
-
-		graphics->EndFrame();
-		input->Update();
-
+		engine.Render(&camera);
+		engine.LateUpdate();
 	}
 
-	// GPU가 ImGui 리소스(버퍼 / 텍스처) 사용을 끝낼 때까지 대기 후 정리
-	graphics->FlushCommandQueue();
-
-	ImGui_ImplDX12_Shutdown();
-	ImGui_ImplWin32_Shutdown();
-	ImGui::DestroyContext();
-
-	graphics->ShutDown();
+	engine.Shutdown();
 	EngineGraphicsCore::DestroyManager();
 	return 0;
 }
