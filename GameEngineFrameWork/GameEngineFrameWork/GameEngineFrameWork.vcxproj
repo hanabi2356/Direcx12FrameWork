@@ -128,6 +128,9 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\..\..\..\Downloads\d3dx12.h" />
+    <ClInclude Include="..\..\Library\imgui-master\backends\imgui_impl_dx12.h" />
+    <ClInclude Include="..\..\Library\imgui-master\backends\imgui_impl_win32.h" />
+    <ClInclude Include="..\..\Library\imgui-master\imgui.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="Common.h" />
     <ClInclude Include="Component.h" />
@@ -159,12 +162,12 @@
     <ClInclude Include="Window.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\SDK\imgui-master\imgui.cpp" />
-    <ClCompile Include="..\..\SDK\imgui-master\imgui_draw.cpp" />
-    <ClCompile Include="..\..\SDK\imgui-master\imgui_tables.cpp" />
-    <ClCompile Include="..\..\SDK\imgui-master\imgui_widgets.cpp" />
-    <ClCompile Include="..\..\SDK\imgui-master\backends\imgui_impl_dx12.cpp" />
-    <ClCompile Include="..\..\SDK\imgui-master\backends\imgui_impl_win32.cpp" />
+    <ClCompile Include="..\..\Library\imgui-master\backends\imgui_impl_dx12.cpp" />
+    <ClCompile Include="..\..\Library\imgui-master\backends\imgui_impl_win32.cpp" />
+    <ClCompile Include="..\..\Library\imgui-master\imgui.cpp" />
+    <ClCompile Include="..\..\Library\imgui-master\imgui_draw.cpp" />
+    <ClCompile Include="..\..\Library\imgui-master\imgui_tables.cpp" />
+    <ClCompile Include="..\..\Library\imgui-master\imgui_widgets.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="EditorCamera.cpp" />
     <ClCompile Include="EditorLayer.cpp" />

@@ -126,6 +126,15 @@
     <ClInclude Include="ComponentHeader.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\Library\imgui-master\imgui.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Library\imgui-master\backends\imgui_impl_dx12.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Library\imgui-master\backends\imgui_impl_win32.h">
+      <Filter>ImGui</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="GameEngineFrameWork.cpp">
@@ -191,22 +200,22 @@
     <ClCompile Include="Transform.cpp">
       <Filter>Component</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\SDK\imgui-master\imgui.cpp">
+    <ClCompile Include="..\..\Library\imgui-master\imgui.cpp">
       <Filter>ImGui</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\SDK\imgui-master\imgui_draw.cpp">
+    <ClCompile Include="..\..\Library\imgui-master\imgui_draw.cpp">
       <Filter>ImGui</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\SDK\imgui-master\imgui_tables.cpp">
+    <ClCompile Include="..\..\Library\imgui-master\backends\imgui_impl_dx12.cpp">
       <Filter>ImGui</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\SDK\imgui-master\imgui_widgets.cpp">
+    <ClCompile Include="..\..\Library\imgui-master\backends\imgui_impl_win32.cpp">
       <Filter>ImGui</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\SDK\imgui-master\backends\imgui_impl_dx12.cpp">
+    <ClCompile Include="..\..\Library\imgui-master\imgui_tables.cpp">
       <Filter>ImGui</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\SDK\imgui-master\backends\imgui_impl_win32.cpp">
+    <ClCompile Include="..\..\Library\imgui-master\imgui_widgets.cpp">
       <Filter>ImGui</Filter>
     </ClCompile>
   </ItemGroup>
