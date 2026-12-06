@@ -11,6 +11,9 @@
 #include"Primitives.h"
 #include"MeshRenderer.h"
 #include"EditorCamera.h"
+#include"MeshLibrary.h"
+#include"EditorLayer.h"
+#include"EditorPanels.h"
 
 /// <summary>
 /// 프로그램 진입점
@@ -66,11 +69,18 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	Scene scene("SampleScene");
 
-	// ---- 샘플 오브젝트 (기본 도형 메시는 오브젝트끼리 공유) ----
-	ID3D12Device* device = EngineGraphicsCore::GetInstance()->GetDevice();
-	std::shared_ptr<Mesh> cubeMesh = Mesh::Create(device, Primitives::CreateCube());
-	std::shared_ptr<Mesh> sphereMesh = Mesh::Create(device, Primitives::CreateSphere());
-	std::shared_ptr<Mesh> planeMesh = Mesh::Create(device, Primitives::CreatePlane());
+	// ---- 공유 메시 (기본 도형은 오브젝트끼리 공유) ----
+	MeshLibrary meshes;
+	if (meshes.Initialize(EngineGraphicsCore::GetInstance()->GetDevice()) == false)
+	{
+		engine.Shutdown();
+		return -1;
+	}
+	std::shared_ptr<Mesh> cubeMesh = meshes.Get("Cube");
+	std::shared_ptr<Mesh> sphereMesh = meshes.Get("Sphere");
+	std::shared_ptr<Mesh> planeMesh = meshes.Get("Plane");
+
+	// ---- 샘플 오브젝트 ----
 
 	GameObject* plane = scene.CreateGameObject("Plane");
 	plane->GetTransform()->SetLocalPosition({ 0.0f, -0.5f, 0.0f });
@@ -91,10 +101,16 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	child->GetTransform()->SetLocalScale({ 0.4f, 0.4f, 0.4f });
 	child->AddComponent<MeshRenderer>(cubeMesh, XMFLOAT4(0.95f, 0.8f, 0.2f, 1.0f));
 
+	// ---- 에디터 UI ----
+	EditorLayer editor(scene, meshes, editorCamera);
+	editor.AddPanel(std::unique_ptr<IEditorPanel>(new HierarchyPanel()));
+	editor.AddPanel(std::unique_ptr<IEditorPanel>(new InspectorPanel()));
+
 	while (window.ProcessMessages())
 	{
 		engine.Update();
 
+		editor.Draw();            // UI 그리기 + 생성/삭제/부모 변경 적용
 		editorCamera.Update(TimeManager::GetInstance()->GetDeltaTime());
 		scene.Update();
 		camera.Update();

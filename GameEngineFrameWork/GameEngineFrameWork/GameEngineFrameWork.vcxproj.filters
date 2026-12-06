@@ -111,6 +111,15 @@
     <ClInclude Include="EditorCamera.h">
       <Filter>Editor</Filter>
     </ClInclude>
+    <ClInclude Include="EditorLayer.h">
+      <Filter>Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorPanels.h">
+      <Filter>Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshLibrary.h">
+      <Filter>Render</Filter>
+    </ClInclude>
     <ClInclude Include="ComponentHeader.h">
       <Filter>Common</Filter>
     </ClInclude>
@@ -148,6 +157,15 @@
     </ClCompile>
     <ClCompile Include="EditorCamera.cpp">
       <Filter>Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorLayer.cpp">
+      <Filter>Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorPanels.cpp">
+      <Filter>Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshLibrary.cpp">
+      <Filter>Render</Filter>
     </ClCompile>
     <ClCompile Include="TimeManager.cpp">
       <Filter>Core</Filter>

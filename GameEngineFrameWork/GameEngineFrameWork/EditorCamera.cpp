@@ -104,6 +104,16 @@ XMVECTOR EditorCamera::GetUp() const
 }
 
 /// <summary>
+/// 위치 + 전방 * 피벗 거리
+/// </summary>
+XMFLOAT3 EditorCamera::GetPivot() const
+{
+	XMFLOAT3 pivot;
+	XMStoreFloat3(&pivot, XMVectorAdd(XMLoadFloat3(&m_position), XMVectorScale(GetForward(), m_pivotDistance)));
+	return pivot;
+}
+
+/// <summary>
 /// 드래그가 없을 때 버튼이 새로 눌리면(UI 밖에서만) 모드를 시작하고, 해당 버튼을 떼면 끝낸다.
 /// </summary>
 void EditorCamera::UpdateDragMode()

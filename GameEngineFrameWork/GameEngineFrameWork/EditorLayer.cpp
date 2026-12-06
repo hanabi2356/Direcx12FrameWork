@@ -1,0 +1,205 @@
+#include "EditorLayer.h"
+#include "EditorCamera.h"
+#include "MeshLibrary.h"
+#include "MeshRenderer.h"
+#include "Scene.h"
+#include "imgui.h"
+
+// ===================== EditorContext =====================
+
+/// <summary>
+/// 패널들이 함께 쓸 씬 / 메시 목록 / 카메라를 연결한다.
+/// </summary>
+EditorContext::EditorContext(Scene& scene, MeshLibrary& meshes, EditorCamera& camera)
+	:m_scene(scene), m_meshes(meshes), m_camera(camera)
+{
+}
+
+/// <summary>
+/// 저장된 id로 씬에서 오브젝트를 찾는다. 파괴 예약된 오브젝트는 찾지 않는다.
+/// </summary>
+GameObject* EditorContext::GetSelected() const
+{
+	if (m_selectedId == 0) return nullptr;
+	return m_scene.FindById(m_selectedId);
+}
+
+/// <summary>
+/// 오브젝트를 선택한다. nullptr이면 선택 해제
+/// </summary>
+void EditorContext::Select(GameObject* gameObject)
+{
+	m_selectedId = gameObject ? gameObject->GetId() : 0;
+}
+
+/// <summary>
+/// 생성 요청을 쌓는다. meshName이 비어 있으면 빈 오브젝트를 만든다.
+/// </summary>
+void EditorContext::RequestCreate(const std::string& meshName, uint64_t parentId)
+{
+	EditorCommand command;
+	command.type = EditorCommand::Type::Create;
+	command.parentId = parentId;
+	command.meshName = meshName;
+	m_commands.push_back(command);
+}
+
+/// <summary>
+/// 파괴 요청을 쌓는다.
+/// </summary>
+void EditorContext::RequestDestroy(uint64_t targetId)
+{
+	EditorCommand command;
+	command.type = EditorCommand::Type::Destroy;
+	command.targetId = targetId;
+	m_commands.push_back(command);
+}
+
+/// <summary>
+/// 부모 변경 요청을 쌓는다. newParentId가 0이면 루트로 옮긴다.
+/// </summary>
+void EditorContext::RequestReparent(uint64_t targetId, uint64_t newParentId)
+{
+	EditorCommand command;
+	command.type = EditorCommand::Type::Reparent;
+	command.targetId = targetId;
+	command.parentId = newParentId;
+	m_commands.push_back(command);
+}
+
+/// <summary>
+/// 쌓인 요청을 순서대로 처리한다. 대상이 이미 사라졌으면 그 요청은 건너뛴다.
+/// 부모 변경은 월드 위치를 유지하며, 자기 자손 아래로 옮기는 요청은 Transform이 거부한다.
+/// </summary>
+void EditorContext::ExecuteCommands()
+{
+	for (const EditorCommand& command : m_commands)
+	{
+		switch (command.type)
+		{
+		case EditorCommand::Type::Create:
+			ExecuteCreate(command);
+			break;
+
+		case EditorCommand::Type::Destroy:
+			if (GameObject* target = m_scene.FindById(command.targetId))
+			{
+				m_scene.Destroy(target);
+				if (GetSelected() == nullptr) m_selectedId = 0; // 선택 대상(또는 그 조상)이 파괴됨
+			}
+			break;
+
+		case EditorCommand::Type::Reparent:
+			if (GameObject* target = m_scene.FindById(command.targetId))
+			{
+				GameObject* parent = (command.parentId != 0) ? m_scene.FindById(command.parentId) : nullptr;
+				if (command.parentId == 0 || parent != nullptr)
+					target->GetTransform()->SetParent(parent ? parent->GetTransform() : nullptr, true);
+			}
+			break;
+		}
+	}
+	m_commands.clear();
+}
+
+/// <summary>
+/// 오브젝트를 만들고 선택한다. 부모가 없으면 에디터 카메라의 피벗(화면 중앙 앞)에 놓고,
+/// 메시 이름이 있으면 MeshLibrary의 공유 메시로 MeshRenderer를 붙인다.
+/// </summary>
+void EditorContext::ExecuteCreate(const EditorCommand& command)
+{
+	GameObject* parent = (command.parentId != 0) ? m_scene.FindById(command.parentId) : nullptr;
+	const std::string name = command.meshName.empty() ? "GameObject" : command.meshName;
+
+	GameObject* created = m_scene.CreateGameObject(name, parent);
+	if (parent == nullptr)
+		created->GetTransform()->SetLocalPosition(m_camera.GetPivot());
+
+	if (command.meshName.empty() == false)
+	{
+		created->AddComponent<MeshRenderer>(m_meshes.Get(command.meshName),
+			DirectX::XMFLOAT4(0.8f, 0.8f, 0.8f, 1.0f));
+	}
+	Select(created);
+}
+
+// ===================== 공용 메뉴 =====================
+
+/// <summary>
+/// 빈 오브젝트와 MeshLibrary에 등록된 모든 메시를 생성 메뉴로 보여준다.
+/// </summary>
+void DrawCreateMenuItems(EditorContext& context, uint64_t parentId)
+{
+	if (ImGui::MenuItem("Create Empty"))
+		context.RequestCreate("", parentId);
+
+	if (ImGui::BeginMenu("3D Object"))
+	{
+		for (const std::string& meshName : context.GetMeshes().GetNames())
+		{
+			if (ImGui::MenuItem(meshName.c_str()))
+				context.RequestCreate(meshName, parentId);
+		}
+		ImGui::EndMenu();
+	}
+}
+
+// ===================== EditorLayer =====================
+
+/// <summary>
+/// 공유 컨텍스트를 만든다. 패널은 AddPanel로 따로 추가한다.
+/// </summary>
+EditorLayer::EditorLayer(Scene& scene, MeshLibrary& meshes, EditorCamera& camera)
+	:m_context(scene, meshes, camera)
+{
+}
+
+/// <summary>
+/// 패널을 목록 끝에 추가한다.
+/// </summary>
+void EditorLayer::AddPanel(std::unique_ptr<IEditorPanel> panel)
+{
+	if (panel) m_panels.push_back(std::move(panel));
+}
+
+/// <summary>
+/// 메인 메뉴 → 패널 → 단축키 순으로 처리하고, 마지막에 요청된 명령을 씬에 적용한다.
+/// </summary>
+void EditorLayer::Draw()
+{
+	DrawMainMenu();
+	for (auto& panel : m_panels)
+		panel->Draw(m_context);
+	HandleShortcuts();
+
+	m_context.ExecuteCommands();
+}
+
+/// <summary>
+/// 화면 맨 위 메뉴: GameObject 생성 / 삭제
+/// </summary>
+void EditorLayer::DrawMainMenu()
+{
+	if (ImGui::BeginMainMenuBar() == false) return;
+
+	if (ImGui::BeginMenu("GameObject"))
+	{
+		DrawCreateMenuItems(m_context, 0);
+		ImGui::Separator();
+		if (ImGui::MenuItem("Delete", "Del", false, m_context.GetSelected() != nullptr))
+			m_context.RequestDestroy(m_context.GetSelectedId());
+		ImGui::EndMenu();
+	}
+	ImGui::EndMainMenuBar();
+}
+
+/// <summary>
+/// Delete 키로 선택 오브젝트를 삭제한다. 텍스트 입력 중에는 무시한다.
+/// </summary>
+void EditorLayer::HandleShortcuts()
+{
+	if (ImGui::GetIO().WantTextInput) return;
+
+	if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) && m_context.GetSelected() != nullptr)
+		m_context.RequestDestroy(m_context.GetSelectedId());
+}

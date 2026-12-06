@@ -1,5 +1,6 @@
 #include "Transform.h"
 #include <algorithm>
+#include <cmath>
 
 /// <summary>
 /// 원점, 회전 없음, 크기 1로 초기화한다.
@@ -39,6 +40,7 @@ void Transform::SetLocalPosition(const XMFLOAT3& position)
 void Transform::SetLocalRotation(const XMFLOAT4& quaternion)
 {
 	m_localRotation = quaternion;
+	UpdateEulerHint();
 	SetDirty();
 }
 
@@ -52,6 +54,7 @@ void Transform::SetLocalEulerAngles(const XMFLOAT3& degrees)
 		XMConvertToRadians(degrees.y),
 		XMConvertToRadians(degrees.z));
 	XMStoreFloat4(&m_localRotation, q);
+	m_localEulerHint = degrees;
 	SetDirty();
 }
 
@@ -114,6 +117,7 @@ void Transform::SetRotation(const XMFLOAT4& quaternion)
 		world = XMQuaternionMultiply(world, parentInverse);
 	}
 	XMStoreFloat4(&m_localRotation, XMQuaternionNormalize(world));
+	UpdateEulerHint();
 	SetDirty();
 }
 
@@ -208,4 +212,31 @@ void Transform::SetLocalFromMatrix(FXMMATRIX localMatrix)
 	XMStoreFloat3(&m_localScale, scale);
 	XMStoreFloat4(&m_localRotation, rotation);
 	XMStoreFloat3(&m_localPosition, translation);
+	UpdateEulerHint();
+}
+
+/// <summary>
+/// 현재 로컬 쿼터니언을 오일러 각(도)으로 바꿔 표시용 값에 저장한다.
+/// XMQuaternionRotationRollPitchYaw(Roll → Pitch → Yaw 순서)의 역변환이다.
+/// Pitch가 ±90도(짐벌락)이면 Roll을 0으로 두고 Yaw에 몰아준다.
+/// </summary>
+void Transform::UpdateEulerHint()
+{
+	XMFLOAT4X4 m;
+	XMStoreFloat4x4(&m, XMMatrixRotationQuaternion(XMLoadFloat4(&m_localRotation)));
+
+	const float sinPitch = (std::max)(-1.0f, (std::min)(1.0f, -m._32));
+	const float pitch = asinf(sinPitch);
+	float yaw, roll;
+	if (fabsf(sinPitch) < 0.9999f)
+	{
+		yaw = atan2f(m._31, m._33);
+		roll = atan2f(m._12, m._22);
+	}
+	else
+	{
+		yaw = atan2f(-m._13, m._11);
+		roll = 0.0f;
+	}
+	m_localEulerHint = XMFLOAT3(XMConvertToDegrees(pitch), XMConvertToDegrees(yaw), XMConvertToDegrees(roll));
 }

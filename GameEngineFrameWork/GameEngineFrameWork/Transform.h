@@ -20,6 +20,12 @@ public:
 	XMFLOAT4 GetLocalRotation() const { return m_localRotation; }
 	XMFLOAT3 GetLocalScale() const { return m_localScale; }
 
+	/// <summary>
+	/// 로컬 회전을 오일러 각(도)으로 반환한다. Inspector 표시용으로,
+	/// SetLocalEulerAngles로 넣은 값은 그대로 돌려주어 편집 중 값이 튀지 않는다.
+	/// </summary>
+	XMFLOAT3 GetLocalEulerAngles() const { return m_localEulerHint; }
+
 	void SetLocalPosition(const XMFLOAT3& position);
 	void SetLocalRotation(const XMFLOAT4& quaternion);
 	void SetLocalEulerAngles(const XMFLOAT3& degrees);
@@ -45,10 +51,12 @@ public:
 private:
 	void SetDirty();
 	void SetLocalFromMatrix(FXMMATRIX localMatrix);
+	void UpdateEulerHint();
 
 	XMFLOAT3 m_localPosition = { 0.0f, 0.0f, 0.0f };
 	XMFLOAT4 m_localRotation = { 0.0f, 0.0f, 0.0f, 1.0f };
 	XMFLOAT3 m_localScale = { 1.0f, 1.0f, 1.0f };
+	XMFLOAT3 m_localEulerHint = { 0.0f, 0.0f, 0.0f }; // 도 단위 (x=Pitch, y=Yaw, z=Roll)
 
 	Transform* m_parent = nullptr;
 	std::vector<Transform*> m_children;

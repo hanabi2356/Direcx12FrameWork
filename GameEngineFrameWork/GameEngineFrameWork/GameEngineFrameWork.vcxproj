@@ -133,6 +133,8 @@
     <ClInclude Include="Component.h" />
     <ClInclude Include="ComponentHeader.h" />
     <ClInclude Include="EditorCamera.h" />
+    <ClInclude Include="EditorLayer.h" />
+    <ClInclude Include="EditorPanels.h" />
     <ClInclude Include="Engine.h" />
     <ClInclude Include="EngineGraphicsCore.h" />
     <ClInclude Include="framework.h" />
@@ -142,6 +144,7 @@
     <ClInclude Include="InputManager.h" />
     <ClInclude Include="Mesh.h" />
     <ClInclude Include="MeshData.h" />
+    <ClInclude Include="MeshLibrary.h" />
     <ClInclude Include="MeshRenderer.h" />
     <ClInclude Include="Primitives.h" />
     <ClInclude Include="Renderer.h" />
@@ -163,6 +166,8 @@
     <ClCompile Include="..\..\SDK\imgui-master\backends\imgui_impl_win32.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="EditorCamera.cpp" />
+    <ClCompile Include="EditorLayer.cpp" />
+    <ClCompile Include="EditorPanels.cpp" />
     <ClCompile Include="Engine.cpp" />
     <ClCompile Include="EngineGraphicsCore.cpp" />
     <ClCompile Include="FrameWorkMain.cpp" />
@@ -173,6 +178,7 @@
     <ClCompile Include="ImGuiLayer.cpp" />
     <ClCompile Include="InputManager.cpp" />
     <ClCompile Include="Mesh.cpp" />
+    <ClCompile Include="MeshLibrary.cpp" />
     <ClCompile Include="MeshRenderer.cpp" />
     <ClCompile Include="Primitives.cpp" />
     <ClCompile Include="Renderer.cpp" />

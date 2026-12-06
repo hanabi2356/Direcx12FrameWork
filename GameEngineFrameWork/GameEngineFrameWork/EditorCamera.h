@@ -31,6 +31,11 @@ public:
 	DirectX::XMVECTOR GetRight() const;
 	DirectX::XMVECTOR GetUp() const;
 
+	/// <summary>
+	/// 공전 / 줌 기준점 (카메라 앞 pivotDistance 지점). 새 오브젝트를 놓을 위치로도 쓴다.
+	/// </summary>
+	DirectX::XMFLOAT3 GetPivot() const;
+
 private:
 	enum class DragMode { None, Look, Pan, Orbit };
 
