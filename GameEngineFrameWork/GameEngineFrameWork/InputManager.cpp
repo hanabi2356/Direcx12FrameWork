@@ -18,8 +18,10 @@ void InputManager::Initialize(int screenWidth, int screenHeight)
 }
 void InputManager::Update()
 {
-    // 휠은 프레임마다 리셋
+    // 휠 / 마우스 이동량은 프레임마다 리셋
     m_mouseWheelDelta = 0;
+    m_mouseDeltaX = 0;
+    m_mouseDeltaY = 0;
     // Down -> Pressed, Up -> None
     for (auto& pair : m_keyStates)
     {
@@ -48,8 +50,13 @@ void InputManager::OnKeyUp(WPARAM wParam)
     m_keyStates[wParam] = KeyState::Up;
 }
 
+/// <summary>
+/// 커서 위치를 갱신하고, 이번 프레임 이동량에 누적한다.
+/// </summary>
 void InputManager::OnMouseMove(int x, int y)
 {
+    m_mouseDeltaX += x - m_mouseX;
+    m_mouseDeltaY += y - m_mouseY;
     m_mouseX = x;
     m_mouseY = y;
 }
@@ -72,6 +79,20 @@ void InputManager::OnMouseUp(WPARAM wParam, int x, int y)
 void InputManager::OnMouseWheel(WPARAM wParam)
 {
     m_mouseWheelDelta += GET_WHEEL_DELTA_WPARAM(wParam);
+}
+
+/// <summary>
+/// Down / Pressed 상태인 키를 모두 Up으로 바꾼다. 다음 Update에서 None이 된다.
+/// </summary>
+void InputManager::OnFocusLost()
+{
+    for (auto& pair : m_keyStates)
+    {
+        if (pair.second == KeyState::Down || pair.second == KeyState::Pressed)
+            pair.second = KeyState::Up;
+    }
+    m_mouseDeltaX = 0;
+    m_mouseDeltaY = 0;
 }
 
 bool InputManager::IsKeyDown(int key)

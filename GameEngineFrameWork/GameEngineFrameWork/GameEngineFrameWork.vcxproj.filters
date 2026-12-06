@@ -28,6 +28,9 @@
     <Filter Include="HLSL">
       <UniqueIdentifier>{408bf56a-85e7-4c78-a365-32901a05ccb3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Editor">
+      <UniqueIdentifier>{6f1c2e8a-3b47-4d59-9e21-7a0c5b8d4f13}</UniqueIdentifier>
+    </Filter>
     <Filter Include="ImGui">
       <UniqueIdentifier>{a1b2c3d4-e5f6-7890-abcd-ef1234567890}</UniqueIdentifier>
     </Filter>
@@ -105,6 +108,9 @@
     <ClInclude Include="MeshRenderer.h">
       <Filter>Component</Filter>
     </ClInclude>
+    <ClInclude Include="EditorCamera.h">
+      <Filter>Editor</Filter>
+    </ClInclude>
     <ClInclude Include="ComponentHeader.h">
       <Filter>Common</Filter>
     </ClInclude>
@@ -139,6 +145,9 @@
     </ClCompile>
     <ClCompile Include="MeshRenderer.cpp">
       <Filter>Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCamera.cpp">
+      <Filter>Editor</Filter>
     </ClCompile>
     <ClCompile Include="TimeManager.cpp">
       <Filter>Core</Filter>

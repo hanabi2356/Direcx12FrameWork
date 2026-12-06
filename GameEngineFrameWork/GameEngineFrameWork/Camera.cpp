@@ -29,7 +29,7 @@ void Camera::SetNearFar(float nearZ, float farZ)
 {
 	m_nearZ = nearZ;
 	m_farZ = farZ;
-	m_projDirty;
+	m_projDirty = true;
 }
 
 void Camera::RecalculateProjection()

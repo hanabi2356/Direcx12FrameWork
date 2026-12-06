@@ -38,6 +38,18 @@ LRESULT CALLBACK Window::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM 
 	case WM_RBUTTONUP:
 		input->OnMouseUp(VK_RBUTTON, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
 		break;
+	case WM_MBUTTONDOWN:
+		input->OnMouseDown(VK_MBUTTON, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+		break;
+	case WM_MBUTTONUP:
+		input->OnMouseUp(VK_MBUTTON, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+		break;
+	case WM_MOUSEWHEEL:
+		input->OnMouseWheel(wParam);
+		break;
+	case WM_KILLFOCUS:
+		input->OnFocusLost();
+		break;
 	case WM_DESTROY:
 		PostQuitMessage(0);
 		break;

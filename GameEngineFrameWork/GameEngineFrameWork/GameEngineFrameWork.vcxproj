@@ -132,6 +132,7 @@
     <ClInclude Include="Common.h" />
     <ClInclude Include="Component.h" />
     <ClInclude Include="ComponentHeader.h" />
+    <ClInclude Include="EditorCamera.h" />
     <ClInclude Include="Engine.h" />
     <ClInclude Include="EngineGraphicsCore.h" />
     <ClInclude Include="framework.h" />
@@ -161,6 +162,7 @@
     <ClCompile Include="..\..\SDK\imgui-master\backends\imgui_impl_dx12.cpp" />
     <ClCompile Include="..\..\SDK\imgui-master\backends\imgui_impl_win32.cpp" />
     <ClCompile Include="Camera.cpp" />
+    <ClCompile Include="EditorCamera.cpp" />
     <ClCompile Include="Engine.cpp" />
     <ClCompile Include="EngineGraphicsCore.cpp" />
     <ClCompile Include="FrameWorkMain.cpp" />

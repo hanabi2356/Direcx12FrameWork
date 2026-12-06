@@ -1,5 +1,6 @@
 #include "ImGuiLayer.h"
 #include "EngineGraphicsCore.h"
+#include "InputManager.h"
 
 #include "imgui.h"
 #include "imgui_impl_win32.h"
@@ -32,13 +33,17 @@ bool ImGuiLayer::OnInitialize(const EngineContext& context)
 }
 
 /// <summary>
-/// DX12 / Win32 백엔드 순서로 새 프레임을 시작한다.
+/// DX12 / Win32 백엔드 순서로 새 프레임을 시작하고,
+/// UI가 마우스 / 키보드를 가져가는지 InputManager에 알려 씬 조작과 겹치지 않게 한다.
 /// </summary>
 void ImGuiLayer::OnUpdate()
 {
 	ImGui_ImplDX12_NewFrame();
 	ImGui_ImplWin32_NewFrame();
 	ImGui::NewFrame();
+
+	const ImGuiIO& io = ImGui::GetIO();
+	InputManager::GetInstance()->SetUICapture(io.WantCaptureMouse, io.WantCaptureKeyboard);
 }
 
 /// <summary>

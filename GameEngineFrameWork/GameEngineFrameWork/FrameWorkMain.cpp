@@ -10,6 +10,7 @@
 #include"Mesh.h"
 #include"Primitives.h"
 #include"MeshRenderer.h"
+#include"EditorCamera.h"
 
 /// <summary>
 /// 프로그램 진입점
@@ -55,8 +56,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	Camera camera;
 	camera.SetAspectRatio(static_cast<float>(width) / height);
-	camera.SetPosition(XMVectorSet(0.0f, 1.0f, -5.0f, 1.0f));
-	camera.SetLookAt(XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f));
+
+	// 에디터 카메라: 우클릭+WASD 비행, 휠클릭 Pan, Alt+좌클릭 Orbit, 휠 Zoom
+	EditorCamera editorCamera(camera);
+	editorCamera.LookAt({ 0.0f, 1.0f, -5.0f }, { 0.0f, 0.0f, 0.0f });
 
 	XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	camera.SetBackgroundColor(color);
@@ -92,6 +95,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	{
 		engine.Update();
 
+		editorCamera.Update(TimeManager::GetInstance()->GetDeltaTime());
 		scene.Update();
 		camera.Update();
 
