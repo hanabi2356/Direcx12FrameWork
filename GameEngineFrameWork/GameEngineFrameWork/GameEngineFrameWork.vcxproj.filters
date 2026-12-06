@@ -90,6 +90,21 @@
     <ClInclude Include="Scene.h">
       <Filter>Component</Filter>
     </ClInclude>
+    <ClInclude Include="Mesh.h">
+      <Filter>Render</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshData.h">
+      <Filter>Render</Filter>
+    </ClInclude>
+    <ClInclude Include="Primitives.h">
+      <Filter>Render</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderer.h">
+      <Filter>Render</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshRenderer.h">
+      <Filter>Component</Filter>
+    </ClInclude>
     <ClInclude Include="ComponentHeader.h">
       <Filter>Common</Filter>
     </ClInclude>
@@ -111,6 +126,18 @@
       <Filter>ImGui</Filter>
     </ClCompile>
     <ClCompile Include="Scene.cpp">
+      <Filter>Component</Filter>
+    </ClCompile>
+    <ClCompile Include="Mesh.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
+    <ClCompile Include="Primitives.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderer.cpp">
+      <Filter>Render</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshRenderer.cpp">
       <Filter>Component</Filter>
     </ClCompile>
     <ClCompile Include="TimeManager.cpp">

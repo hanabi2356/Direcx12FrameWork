@@ -62,20 +62,6 @@ void GameObject::Update()
 }
 
 /// <summary>
-/// 모든 컴포넌트의 Render를 호출한다. 계층상 비활성이거나 파괴 예정이면 건너뛴다.
-/// </summary>
-void GameObject::Render(Camera* camera)
-{
-	if (m_isDestroyed || IsActiveInHierarchy() == false) return;
-
-	for (auto& pair : m_components)
-	{
-		for (auto& comp : pair.second)
-			comp->Render(camera);
-	}
-}
-
-/// <summary>
 /// 대기 중인 컴포넌트를 포함해 모든 컴포넌트와 Transform의 OnDestroy를 호출한다.
 /// </summary>
 void GameObject::NotifyDestroy()

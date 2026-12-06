@@ -273,8 +273,7 @@ void EngineGraphicsCore::BeginFrame(Camera* camera)
 	auto rtv = CurrentBackBufferView();
 	auto dsv = DepthStencilView();
 	m_cmdList->OMSetRenderTargets(1, &rtv, TRUE, &dsv);
-	m_cmdList->SetGraphicsRootSignature(m_rootSignature.Get());
-	m_cmdList->SetPipelineState(m_pso.Get());
+	BindDefaultPipeline();
 
 	if (m_frameCBMapped)
 	{
@@ -284,6 +283,16 @@ void EngineGraphicsCore::BeginFrame(Camera* camera)
 		memcpy(m_frameCBMapped, &fc, sizeof(FrameConstant));
 	}
 
+}
+
+/// <summary>
+/// 루트 시그니처와 PSO를 설정하고 프레임 상수버퍼를 b0 슬롯에 연결한다.
+/// </summary>
+void EngineGraphicsCore::BindDefaultPipeline()
+{
+	m_cmdList->SetGraphicsRootSignature(m_rootSignature.Get());
+	m_cmdList->SetPipelineState(m_pso.Get());
+	m_cmdList->SetGraphicsRootConstantBufferView(RootParam_FrameCB, m_frameCBGroupAddress);
 }
 
 void EngineGraphicsCore::Clear(Camera::ClearFlags flag, const XMFLOAT4& color, float depth, UINT8 stencil)
@@ -374,15 +383,21 @@ bool EngineGraphicsCore::CreateFrameConstantBuffer()
 
 bool EngineGraphicsCore::BuildRootSignature()
 {
-	D3D12_ROOT_PARAMETER param = {};
-	param.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-	param.Descriptor.ShaderRegister = 0;
-	param.Descriptor.RegisterSpace = 0;
-	param.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+	D3D12_ROOT_PARAMETER params[2] = {};
+	// b0: 프레임 상수 (view / projection) - VS에서만 사용
+	params[RootParam_FrameCB].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+	params[RootParam_FrameCB].Descriptor.ShaderRegister = 0;
+	params[RootParam_FrameCB].Descriptor.RegisterSpace = 0;
+	params[RootParam_FrameCB].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+	// b1: 오브젝트 상수 (world / color) - VS, PS 모두 사용
+	params[RootParam_ObjectCB].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+	params[RootParam_ObjectCB].Descriptor.ShaderRegister = 1;
+	params[RootParam_ObjectCB].Descriptor.RegisterSpace = 0;
+	params[RootParam_ObjectCB].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 
 	D3D12_ROOT_SIGNATURE_DESC desc = {};
-	desc.NumParameters = 1;
-	desc.pParameters = &param;
+	desc.NumParameters = _countof(params);
+	desc.pParameters = params;
 	desc.NumStaticSamplers = 0;
 	desc.pStaticSamplers = nullptr;
 	desc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
@@ -402,6 +417,12 @@ bool EngineGraphicsCore::CompileShader(const wchar_t* file, const char* entry, c
 
 	HRESULT hr = D3DCompileFromFile(file, nullptr, D3D_COMPILE_STANDARD_FILE_INCLUDE, entry, target, 0, 0, &outBlob, &error);
 
+	// 컴파일 에러 메시지를 VS 출력 창에 남긴다. (파일을 못 찾은 경우 error는 비어 있다)
+	if (error)
+		OutputDebugStringA(static_cast<const char*>(error->GetBufferPointer()));
+	else if (FAILED(hr))
+		OutputDebugStringW(L"[Shader] Failed to open shader file (check working directory)\n");
+
 	return SUCCEEDED(hr);
 }
 
@@ -414,7 +435,7 @@ bool EngineGraphicsCore::BuildPipelineState()
 	{
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0,0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
 
-		{"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12,D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+		{"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 	};
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC pso = {};

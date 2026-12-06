@@ -5,7 +5,7 @@
 #include<vector>
 #include"GameObject.h"
 
-class Camera;
+class Renderer;
 
 /// <summary>
 /// GameObject의 생성 / 소유 / 파괴를 담당한다. (Unity의 Scene)
@@ -38,9 +38,9 @@ public:
 	void Update();
 
 	/// <summary>
-	/// 활성 오브젝트의 Render를 호출한다.
+	/// 계층상 활성인 오브젝트의 MeshRenderer를 Renderer에 제출한다. (실제 그리기는 Engine::Render 시점)
 	/// </summary>
-	void Render(Camera* camera);
+	void Render(Renderer& renderer);
 
 	/// <summary>
 	/// 부모가 없는 오브젝트 목록 (Hierarchy 패널의 최상위 항목)

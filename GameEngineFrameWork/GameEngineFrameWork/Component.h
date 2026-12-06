@@ -1,7 +1,6 @@
 #pragma once
 
 class GameObject;
-class Camera;
 
 /// <summary>
 /// GameObject에 붙는 모든 기능의 베이스 클래스 (Unity의 Component)
@@ -22,8 +21,6 @@ public:
 	/// 매 프레임 호출된다. (GameObject가 계층상 활성일 때만)
 	/// </summary>
 	virtual void Update() {}
-
-	virtual void Render(Camera* camera){}
 
 	/// <summary>
 	/// GameObject가 실제로 파괴되기 직전에 한 번 호출된다.

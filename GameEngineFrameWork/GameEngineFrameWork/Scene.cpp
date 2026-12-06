@@ -1,4 +1,5 @@
 #include "Scene.h"
+#include "MeshRenderer.h"
 #include <algorithm>
 
 /// <summary>
@@ -67,12 +68,17 @@ void Scene::Update()
 }
 
 /// <summary>
-/// 모든 오브젝트의 Render를 호출한다. (비활성 / 파괴 예정은 GameObject가 건너뜀)
+/// 파괴 예정이 아니고 계층상 활성인 오브젝트 중 MeshRenderer가 있는 것만 Renderer에 제출한다.
 /// </summary>
-void Scene::Render(Camera* camera)
+void Scene::Render(Renderer& renderer)
 {
 	for (auto& obj : m_objects)
-		obj->Render(camera);
+	{
+		if (obj->IsDestroyed() || obj->IsActiveInHierarchy() == false) continue;
+
+		if (MeshRenderer* meshRenderer = obj->GetComponent<MeshRenderer>())
+			meshRenderer->Submit(renderer);
+	}
 }
 
 /// <summary>

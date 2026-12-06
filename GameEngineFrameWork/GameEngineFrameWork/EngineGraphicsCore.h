@@ -82,6 +82,15 @@ private:
 	ComPtr<ID3D12DescriptorHeap> m_imguiSrvHeap; // ImGui 폰트 SRV용
 
 public:
+	/// <summary>
+	/// 루트 시그니처 슬롯 번호 (Basic.hlsl의 b0, b1과 대응)
+	/// </summary>
+	enum RootParameter : UINT
+	{
+		RootParam_FrameCB = 0,  // b0: view / projection
+		RootParam_ObjectCB = 1, // b1: world / color
+	};
+
 	EngineGraphicsCore();
 	~EngineGraphicsCore();
 
@@ -94,6 +103,12 @@ public:
 	void Clear(Camera::ClearFlags flag, const XMFLOAT4& color, float depth = 1.0f, UINT8 stencil = 0);
 	void SetViewport(const D3D12_VIEWPORT& viewport);
 	void EndFrame();
+
+	/// <summary>
+	/// 기본 루트 시그니처 / PSO / 프레임 상수버퍼(b0)를 커맨드 리스트에 바인딩한다.
+	/// 다른 파이프라인(ImGui 등)이 상태를 바꾼 뒤 메시를 그릴 때도 이 함수로 되돌린다.
+	/// </summary>
+	void BindDefaultPipeline();
 
 	/// <summary>
 	/// ISubsystem: 윈도우 핸들과 화면 크기로 디바이스 / 스왑체인 초기화

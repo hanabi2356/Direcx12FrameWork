@@ -9,7 +9,6 @@
 #include"Component.h"
 #include"Transform.h"
 
-class Camera;
 class Scene;
 
 /// <summary>
@@ -27,7 +26,6 @@ public:
 	GameObject& operator=(const GameObject&) = delete;
 
 	void Update();
-	void Render(Camera* camera);
 
 	/// <summary>
 	/// 모든 컴포넌트(대기 중 포함)의 OnDestroy를 호출한다. Scene이 실제 삭제 직전에 부른다.

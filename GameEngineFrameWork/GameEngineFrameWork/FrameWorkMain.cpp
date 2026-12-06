@@ -6,6 +6,10 @@
 #include"ComponentHeader.h"
 #include"Engine.h"
 #include"ImGuiLayer.h"
+#include"Renderer.h"
+#include"Mesh.h"
+#include"Primitives.h"
+#include"MeshRenderer.h"
 
 /// <summary>
 /// 프로그램 진입점
@@ -34,11 +38,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	context.height = height;
 
 	// 등록 순서 = 초기화 / 업데이트 순서, 종료는 역순
+	Renderer renderer;
 	ImGuiLayer imguiLayer;
 	Engine engine;
 	engine.Register(TimeManager::GetInstance());
 	engine.Register(EngineGraphicsCore::GetInstance());
-	engine.Register(&imguiLayer);                       // Graphics 이후에 등록
+	engine.Register(&renderer);                         // 메시를 먼저 그리고
+	engine.Register(&imguiLayer);                       // UI를 그 위에 그린다
 	engine.Register(InputManager::GetInstance());       // LateUpdate에서 키 상태 갱신
 
 	if (engine.Initialize(context) == false)
@@ -57,6 +63,31 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	Scene scene("SampleScene");
 
+	// ---- 샘플 오브젝트 (기본 도형 메시는 오브젝트끼리 공유) ----
+	ID3D12Device* device = EngineGraphicsCore::GetInstance()->GetDevice();
+	std::shared_ptr<Mesh> cubeMesh = Mesh::Create(device, Primitives::CreateCube());
+	std::shared_ptr<Mesh> sphereMesh = Mesh::Create(device, Primitives::CreateSphere());
+	std::shared_ptr<Mesh> planeMesh = Mesh::Create(device, Primitives::CreatePlane());
+
+	GameObject* plane = scene.CreateGameObject("Plane");
+	plane->GetTransform()->SetLocalPosition({ 0.0f, -0.5f, 0.0f });
+	plane->AddComponent<MeshRenderer>(planeMesh, XMFLOAT4(0.6f, 0.6f, 0.6f, 1.0f));
+
+	GameObject* cube = scene.CreateGameObject("Cube");
+	cube->GetTransform()->SetLocalPosition({ -1.2f, 0.0f, 0.0f });
+	cube->GetTransform()->SetLocalEulerAngles({ 0.0f, 30.0f, 0.0f });
+	cube->AddComponent<MeshRenderer>(cubeMesh, XMFLOAT4(0.9f, 0.4f, 0.3f, 1.0f));
+
+	GameObject* sphere = scene.CreateGameObject("Sphere");
+	sphere->GetTransform()->SetLocalPosition({ 1.2f, 0.0f, 0.0f });
+	sphere->AddComponent<MeshRenderer>(sphereMesh, XMFLOAT4(0.3f, 0.6f, 0.9f, 1.0f));
+
+	// 계층 확인용: 큐브의 자식 (큐브와 함께 회전 / 이동)
+	GameObject* child = scene.CreateGameObject("CubeChild", cube);
+	child->GetTransform()->SetLocalPosition({ 0.0f, 0.9f, 0.0f });
+	child->GetTransform()->SetLocalScale({ 0.4f, 0.4f, 0.4f });
+	child->AddComponent<MeshRenderer>(cubeMesh, XMFLOAT4(0.95f, 0.8f, 0.2f, 1.0f));
+
 	while (window.ProcessMessages())
 	{
 		engine.Update();
@@ -64,7 +95,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		scene.Update();
 		camera.Update();
 
-		engine.Render(&camera);
+		scene.Render(renderer);   // 그릴 목록만 제출
+		engine.Render(&camera);   // 실제 그리기 (Renderer → ImGui)
 		engine.LateUpdate();
 	}
 
