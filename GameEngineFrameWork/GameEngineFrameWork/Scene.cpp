@@ -1,5 +1,6 @@
 #include "Scene.h"
 #include "MeshRenderer.h"
+#include "Geometry.h"
 #include <algorithm>
 
 /// <summary>
@@ -79,6 +80,36 @@ void Scene::Render(Renderer& renderer)
 		if (MeshRenderer* meshRenderer = obj->GetComponent<MeshRenderer>())
 			meshRenderer->Submit(renderer);
 	}
+}
+
+/// <summary>
+/// 오브젝트마다 MeshRenderer::Raycast로 검사해 t가 가장 작은 것을 고르고, 교차 지점을 계산한다.
+/// 생성 대기 중인 오브젝트는 아직 그려지지 않았으므로 제외한다.
+/// </summary>
+bool Scene::Raycast(const Ray& ray, RaycastHit& outHit) const
+{
+	GameObject* closestObject = nullptr;
+	float closestT = 0.0f;
+
+	for (const auto& obj : m_objects)
+	{
+		if (obj->IsDestroyed() || obj->IsActiveInHierarchy() == false) continue;
+
+		const MeshRenderer* meshRenderer = obj->GetComponent<MeshRenderer>();
+		float t = 0.0f;
+		if (meshRenderer && meshRenderer->Raycast(ray, t) && (closestObject == nullptr || t < closestT))
+		{
+			closestObject = obj.get();
+			closestT = t;
+		}
+	}
+
+	if (closestObject == nullptr) return false;
+
+	outHit.gameObject = closestObject;
+	outHit.distance = closestT;
+	XMStoreFloat3(&outHit.point, XMVectorAdd(XMLoadFloat3(&ray.origin), XMVectorScale(XMLoadFloat3(&ray.direction), closestT)));
+	return true;
 }
 
 /// <summary>

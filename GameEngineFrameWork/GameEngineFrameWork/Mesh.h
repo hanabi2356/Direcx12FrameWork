@@ -2,6 +2,7 @@
 #include<memory>
 #include"Common.h"
 #include"MeshData.h"
+#include"Geometry.h"
 
 /// <summary>
 /// GPU에 올라간 메시 (정점 버퍼 + 인덱스 버퍼)
@@ -22,6 +23,16 @@ public:
 
 	UINT GetIndexCount() const { return m_indexCount; }
 
+	/// <summary>
+	/// 로컬 공간 경계 상자 (픽킹 1차 판정용)
+	/// </summary>
+	const AABB& GetBounds() const { return m_bounds; }
+
+	/// <summary>
+	/// CPU에 남겨 둔 원본 정점 / 인덱스 (픽킹 삼각형 판정용)
+	/// </summary>
+	const MeshData& GetData() const { return m_data; }
+
 private:
 	Mesh() = default;
 
@@ -30,4 +41,7 @@ private:
 	D3D12_VERTEX_BUFFER_VIEW m_vbView = {};
 	D3D12_INDEX_BUFFER_VIEW m_ibView = {};
 	UINT m_indexCount = 0;
+
+	MeshData m_data;
+	AABB m_bounds;
 };

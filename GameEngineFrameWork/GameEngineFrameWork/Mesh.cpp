@@ -58,6 +58,8 @@ std::shared_ptr<Mesh> Mesh::Create(ID3D12Device* device, const MeshData& data)
 	mesh->m_ibView.Format = DXGI_FORMAT_R32_UINT;
 
 	mesh->m_indexCount = static_cast<UINT>(data.indices.size());
+	mesh->m_data = data;
+	mesh->m_bounds = Geometry::ComputeBounds(data.vertices);
 	return mesh;
 }
 

@@ -68,6 +68,8 @@ private:
 
 	ComPtr<ID3D12RootSignature> m_rootSignature;
 	ComPtr<ID3D12PipelineState> m_pso;
+	ComPtr<ID3D12PipelineState> m_wireframePso;
+	ComPtr<ID3DBlob> m_psUnlitBlob;
 	ComPtr<ID3DBlob> m_vsBlob;
 	ComPtr<ID3DBlob> m_psBlob;
 
@@ -109,6 +111,11 @@ public:
 	/// 다른 파이프라인(ImGui 등)이 상태를 바꾼 뒤 메시를 그릴 때도 이 함수로 되돌린다.
 	/// </summary>
 	void BindDefaultPipeline();
+
+	/// <summary>
+	/// 와이어프레임(조명 없음, 깊이 바이어스) PSO로 바꾼다. 선택 표시처럼 메시 위에 선을 겹쳐 그릴 때 쓴다.
+	/// </summary>
+	void BindWireframePipeline();
 
 	/// <summary>
 	/// ISubsystem: 윈도우 핸들과 화면 크기로 디바이스 / 스왑체인 초기화

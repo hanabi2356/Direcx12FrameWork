@@ -5,6 +5,7 @@
 
 class Mesh;
 class Renderer;
+struct Ray;
 
 /// <summary>
 /// GameObject를 메시로 그리게 하는 컴포넌트 (Unity의 MeshFilter + MeshRenderer)
@@ -26,6 +27,12 @@ public:
 	/// 메시가 있으면 소유 GameObject의 월드 행렬과 색으로 Renderer에 제출한다.
 	/// </summary>
 	void Submit(Renderer& renderer) const;
+
+	/// <summary>
+	/// 월드 공간 반직선이 메시와 만나는지 검사한다. 만나면 가장 가까운 교차점의 t를 outT에 넣는다.
+	/// (ray.direction이 정규화돼 있으면 t는 월드 거리)
+	/// </summary>
+	bool Raycast(const Ray& worldRay, float& outT) const;
 
 private:
 	std::shared_ptr<Mesh> m_mesh;

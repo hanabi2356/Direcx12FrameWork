@@ -1,5 +1,6 @@
 #pragma once
 #include"Common.h"
+#include"Geometry.h"
 using namespace DirectX;
 class Camera
 {
@@ -11,6 +12,12 @@ public:
 	~Camera() = default;
 
 	void Update();
+
+	/// <summary>
+	/// 화면 좌표(픽셀)를 지나는 월드 공간 반직선을 만든다. 시작점은 근평면, 방향은 정규화된 값이다.
+	/// screenWidth / screenHeight는 렌더 타겟 전체 크기이며, 카메라 뷰포트 영역(viewportRect)을 반영한다.
+	/// </summary>
+	Ray ScreenPointToRay(float screenX, float screenY, float screenWidth, float screenHeight) const;
 
 	const XMMATRIX& GetViewMatrix() const { return m_viewMatrix; }
 	const XMMATRIX& GetProjectionMatrix() const { return m_projectionMatrix; }

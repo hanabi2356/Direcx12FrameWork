@@ -6,6 +6,17 @@
 #include"GameObject.h"
 
 class Renderer;
+struct Ray;
+
+/// <summary>
+/// Scene::Raycast 결과
+/// </summary>
+struct RaycastHit
+{
+	GameObject* gameObject = nullptr;
+	float distance = 0.0f;              // 반직선 시작점부터 거리 (방향이 정규화된 경우)
+	DirectX::XMFLOAT3 point = { 0.0f, 0.0f, 0.0f };
+};
 
 /// <summary>
 /// GameObject의 생성 / 소유 / 파괴를 담당한다. (Unity의 Scene)
@@ -41,6 +52,11 @@ public:
 	/// 계층상 활성인 오브젝트의 MeshRenderer를 Renderer에 제출한다. (실제 그리기는 Engine::Render 시점)
 	/// </summary>
 	void Render(Renderer& renderer);
+
+	/// <summary>
+	/// 반직선과 가장 가까이 만나는 오브젝트를 찾는다. 계층상 활성이고 MeshRenderer가 있는 오브젝트만 대상이다.
+	/// </summary>
+	bool Raycast(const Ray& ray, RaycastHit& outHit) const;
 
 	/// <summary>
 	/// 부모가 없는 오브젝트 목록 (Hierarchy 패널의 최상위 항목)

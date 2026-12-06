@@ -43,3 +43,9 @@ float4 PSMain(PSInput input) : SV_Target
     float3 lit = color.rgb * (ambient + (1.0f - ambient) * diffuse);
     return float4(lit, color.a);
 }
+
+// Unlit: outputs the object color as-is (selection wireframe)
+float4 PSUnlit(PSInput input) : SV_Target
+{
+    return color;
+}

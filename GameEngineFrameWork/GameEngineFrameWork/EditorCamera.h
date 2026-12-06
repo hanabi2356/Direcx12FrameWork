@@ -27,6 +27,7 @@ public:
 	void Update(float deltaTime);
 
 	const DirectX::XMFLOAT3& GetPosition() const { return m_position; }
+	Camera& GetCamera() const { return m_camera; }
 	DirectX::XMVECTOR GetForward() const;
 	DirectX::XMVECTOR GetRight() const;
 	DirectX::XMVECTOR GetUp() const;

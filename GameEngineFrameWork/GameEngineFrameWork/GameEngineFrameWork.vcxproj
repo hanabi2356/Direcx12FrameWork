@@ -140,6 +140,7 @@
     <ClInclude Include="framework.h" />
     <ClInclude Include="GameEngineFrameWork.h" />
     <ClInclude Include="GameObject.h" />
+    <ClInclude Include="Geometry.h" />
     <ClInclude Include="ImGuiLayer.h" />
     <ClInclude Include="InputManager.h" />
     <ClInclude Include="Mesh.h" />
@@ -175,6 +176,7 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="GameObject.cpp" />
+    <ClCompile Include="Geometry.cpp" />
     <ClCompile Include="ImGuiLayer.cpp" />
     <ClCompile Include="InputManager.cpp" />
     <ClCompile Include="Mesh.cpp" />

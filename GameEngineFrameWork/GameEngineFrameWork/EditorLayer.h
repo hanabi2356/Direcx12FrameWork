@@ -8,6 +8,7 @@ class Scene;
 class GameObject;
 class MeshLibrary;
 class EditorCamera;
+class Renderer;
 
 /// <summary>
 /// 패널이 씬을 바꾸고 싶을 때 남기는 요청
@@ -96,11 +97,17 @@ public:
 	/// </summary>
 	void Draw();
 
+	/// <summary>
+	/// 에디터 전용 표시(선택 오브젝트 와이어프레임)를 Renderer에 제출한다. scene.Render 다음에 호출한다.
+	/// </summary>
+	void SubmitGizmos(Renderer& renderer);
+
 	EditorContext& GetContext() { return m_context; }
 
 private:
 	void DrawMainMenu();
 	void HandleShortcuts();
+	void HandleScenePicking();
 
 	EditorContext m_context;
 	std::vector<std::unique_ptr<IEditorPanel>> m_panels;

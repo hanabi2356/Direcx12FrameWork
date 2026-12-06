@@ -3,6 +3,10 @@
 #include "MeshLibrary.h"
 #include "MeshRenderer.h"
 #include "Scene.h"
+#include "Camera.h"
+#include "Mesh.h"
+#include "Renderer.h"
+#include "InputManager.h"
 #include "imgui.h"
 
 // ===================== EditorContext =====================
@@ -171,6 +175,7 @@ void EditorLayer::Draw()
 	for (auto& panel : m_panels)
 		panel->Draw(m_context);
 	HandleShortcuts();
+	HandleScenePicking();
 
 	m_context.ExecuteCommands();
 }
@@ -202,4 +207,40 @@ void EditorLayer::HandleShortcuts()
 
 	if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) && m_context.GetSelected() != nullptr)
 		m_context.RequestDestroy(m_context.GetSelectedId());
+}
+
+/// <summary>
+/// UI 밖에서 좌클릭하면(Alt 없이) 마우스 위치로 반직선을 쏴 가장 가까운 오브젝트를 선택한다.
+/// 아무것도 맞지 않으면 선택을 해제한다. Alt + 좌클릭은 카메라 공전이므로 제외한다.
+/// </summary>
+void EditorLayer::HandleScenePicking()
+{
+	InputManager* input = InputManager::GetInstance();
+	if (input->IsMouseOverUI()) return;
+	if (input->IsKeyDown(VK_LBUTTON) == false || input->IsKeyPressed(VK_MENU)) return;
+
+	const Ray ray = m_context.GetCamera().GetCamera().ScreenPointToRay(
+		static_cast<float>(input->GetMouseX()), static_cast<float>(input->GetMouseY()),
+		static_cast<float>(input->GetScreenWidth()), static_cast<float>(input->GetScreenHeight()));
+
+	RaycastHit hit;
+	if (m_context.GetScene().Raycast(ray, hit))
+		m_context.Select(hit.gameObject);
+	else
+		m_context.Select(nullptr);
+}
+
+/// <summary>
+/// 선택된 오브젝트가 계층상 활성이고 메시가 있으면 주황색 와이어프레임으로 겹쳐 그리게 한다.
+/// </summary>
+void EditorLayer::SubmitGizmos(Renderer& renderer)
+{
+	GameObject* selected = m_context.GetSelected();
+	if (selected == nullptr || selected->IsActiveInHierarchy() == false) return;
+
+	const MeshRenderer* meshRenderer = selected->GetComponent<MeshRenderer>();
+	if (meshRenderer == nullptr || meshRenderer->GetMesh() == nullptr) return;
+
+	renderer.SubmitWireframe(meshRenderer->GetMesh().get(), selected->GetTransform()->GetWorldMatrix(),
+		DirectX::XMFLOAT4(1.0f, 0.55f, 0.1f, 1.0f));
 }

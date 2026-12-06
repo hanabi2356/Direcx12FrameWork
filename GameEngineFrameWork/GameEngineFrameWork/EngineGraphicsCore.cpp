@@ -159,6 +159,8 @@ void EngineGraphicsCore::ShutDown()
 	}
 
 	m_pso.Reset();
+	m_wireframePso.Reset();
+	m_psUnlitBlob.Reset();
 	m_rootSignature.Reset();
 	m_vsBlob.Reset();
 	m_psBlob.Reset();
@@ -292,6 +294,16 @@ void EngineGraphicsCore::BindDefaultPipeline()
 {
 	m_cmdList->SetGraphicsRootSignature(m_rootSignature.Get());
 	m_cmdList->SetPipelineState(m_pso.Get());
+	m_cmdList->SetGraphicsRootConstantBufferView(RootParam_FrameCB, m_frameCBGroupAddress);
+}
+
+/// <summary>
+/// 루트 시그니처와 프레임 상수버퍼는 기본과 같고 PSO만 와이어프레임으로 바꾼다.
+/// </summary>
+void EngineGraphicsCore::BindWireframePipeline()
+{
+	m_cmdList->SetGraphicsRootSignature(m_rootSignature.Get());
+	m_cmdList->SetPipelineState(m_wireframePso.Get());
 	m_cmdList->SetGraphicsRootConstantBufferView(RootParam_FrameCB, m_frameCBGroupAddress);
 }
 
@@ -457,5 +469,18 @@ bool EngineGraphicsCore::BuildPipelineState()
 	pso.DSVFormat = m_depthStencilFormat;
 	pso.SampleDesc.Count = 1;
 
-	return SUCCEEDED(m_device->CreateGraphicsPipelineState(&pso, IID_PPV_ARGS(&m_pso)));
+	if (FAILED(m_device->CreateGraphicsPipelineState(&pso, IID_PPV_ARGS(&m_pso)))) return false;
+
+	// 와이어프레임: 같은 입력 / VS에 조명 없는 PS, 면과 겹쳐도 보이도록 깊이를 살짝 당기고 깊이 쓰기는 끈다.
+	if (CompileShader(L"Shader\\Basic.hlsl", "PSUnlit", "ps_5_1", m_psUnlitBlob) == false) return false;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC wire = pso;
+	wire.PS = { m_psUnlitBlob->GetBufferPointer(), m_psUnlitBlob->GetBufferSize() };
+	wire.RasterizerState.FillMode = D3D12_FILL_MODE_WIREFRAME;
+	wire.RasterizerState.DepthBias = -1000;
+	wire.RasterizerState.SlopeScaledDepthBias = -1.0f;
+	wire.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+	wire.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+
+	return SUCCEEDED(m_device->CreateGraphicsPipelineState(&wire, IID_PPV_ARGS(&m_wireframePso)));
 }

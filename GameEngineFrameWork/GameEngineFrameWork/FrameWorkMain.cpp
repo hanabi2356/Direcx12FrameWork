@@ -116,6 +116,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		camera.Update();
 
 		scene.Render(renderer);   // 그릴 목록만 제출
+		editor.SubmitGizmos(renderer); // 선택 표시 (와이어프레임)
 		engine.Render(&camera);   // 실제 그리기 (Renderer → ImGui)
 		engine.LateUpdate();
 	}

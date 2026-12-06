@@ -9,17 +9,21 @@ namespace
 }
 
 /// <summary>
-/// 월드 행렬은 셰이더(열 우선)에 맞게 전치해서 저장해 둔다. nullptr 메시는 무시한다.
+/// 일반 그리기 목록에 추가한다. nullptr 메시는 무시한다.
 /// </summary>
 void Renderer::Submit(const Mesh* mesh, FXMMATRIX world, const XMFLOAT4& color)
 {
 	if (mesh == nullptr) return;
+	m_drawItems.push_back(MakeItem(mesh, world, color));
+}
 
-	DrawItem item;
-	item.mesh = mesh;
-	XMStoreFloat4x4(&item.world, XMMatrixTranspose(world));
-	item.color = color;
-	m_drawItems.push_back(item);
+/// <summary>
+/// 와이어프레임 목록에 추가한다. nullptr 메시는 무시한다.
+/// </summary>
+void Renderer::SubmitWireframe(const Mesh* mesh, FXMMATRIX world, const XMFLOAT4& color)
+{
+	if (mesh == nullptr) return;
+	m_wireframeItems.push_back(MakeItem(mesh, world, color));
 }
 
 /// <summary>
@@ -31,36 +35,34 @@ bool Renderer::OnInitialize(const EngineContext& context)
 }
 
 /// <summary>
-/// 기본 파이프라인을 바인딩하고, 항목마다 상수버퍼 칸(256바이트 정렬)에 값을 쓴 뒤 b1에 연결해 그린다.
+/// 일반 목록을 기본 파이프라인으로 먼저 그리고, 와이어프레임 목록을 그 위에 그린 뒤 두 목록을 비운다.
+/// 두 목록은 상수버퍼 칸을 이어서 쓴다. (일반: 0 ~ n-1, 와이어프레임: n ~)
 /// BeginFrame에서 이전 프레임 GPU 작업이 끝날 때까지 기다리므로 상수버퍼 하나를 매 프레임 덮어써도 안전하다.
 /// </summary>
 void Renderer::OnRender(ID3D12GraphicsCommandList* cmdList)
 {
-	if (m_drawItems.empty()) return;
-	if (EnsureCapacity(m_drawItems.size()) == false)
+	const size_t total = m_drawItems.size() + m_wireframeItems.size();
+	if (total == 0) return;
+
+	if (EnsureCapacity(total))
 	{
-		m_drawItems.clear();
-		return;
-	}
+		EngineGraphicsCore* graphics = EngineGraphicsCore::GetInstance();
+		cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-	EngineGraphicsCore::GetInstance()->BindDefaultPipeline();
-	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-	const D3D12_GPU_VIRTUAL_ADDRESS baseAddress = m_objectCB->GetGPUVirtualAddress();
-	for (size_t i = 0; i < m_drawItems.size(); ++i)
-	{
-		const DrawItem& item = m_drawItems[i];
-
-		ObjectConstant constant;
-		constant.world = item.world;
-		constant.color = item.color;
-		memcpy(m_objectCBMapped + i * ObjectCBStride, &constant, sizeof(ObjectConstant));
-
-		cmdList->SetGraphicsRootConstantBufferView(EngineGraphicsCore::RootParam_ObjectCB, baseAddress + i * ObjectCBStride);
-		item.mesh->Draw(cmdList);
+		if (m_drawItems.empty() == false)
+		{
+			graphics->BindDefaultPipeline();
+			DrawItems(cmdList, m_drawItems, 0);
+		}
+		if (m_wireframeItems.empty() == false)
+		{
+			graphics->BindWireframePipeline();
+			DrawItems(cmdList, m_wireframeItems, m_drawItems.size());
+		}
 	}
 
 	m_drawItems.clear();
+	m_wireframeItems.clear();
 }
 
 /// <summary>
@@ -70,6 +72,40 @@ void Renderer::OnShutdown()
 {
 	ReleaseBuffer();
 	m_drawItems.clear();
+	m_wireframeItems.clear();
+}
+
+/// <summary>
+/// 항목마다 상수버퍼의 (firstSlot + i)번째 칸(256바이트 정렬)에 값을 쓰고 b1에 연결해 그린다.
+/// </summary>
+void Renderer::DrawItems(ID3D12GraphicsCommandList* cmdList, const std::vector<DrawItem>& items, size_t firstSlot)
+{
+	const D3D12_GPU_VIRTUAL_ADDRESS baseAddress = m_objectCB->GetGPUVirtualAddress();
+	for (size_t i = 0; i < items.size(); ++i)
+	{
+		const DrawItem& item = items[i];
+		const size_t slot = firstSlot + i;
+
+		ObjectConstant constant;
+		constant.world = item.world;
+		constant.color = item.color;
+		memcpy(m_objectCBMapped + slot * ObjectCBStride, &constant, sizeof(ObjectConstant));
+
+		cmdList->SetGraphicsRootConstantBufferView(EngineGraphicsCore::RootParam_ObjectCB, baseAddress + slot * ObjectCBStride);
+		item.mesh->Draw(cmdList);
+	}
+}
+
+/// <summary>
+/// 월드 행렬은 셰이더(열 우선)에 맞게 전치해서 저장한다.
+/// </summary>
+Renderer::DrawItem Renderer::MakeItem(const Mesh* mesh, FXMMATRIX world, const XMFLOAT4& color)
+{
+	DrawItem item;
+	item.mesh = mesh;
+	XMStoreFloat4x4(&item.world, XMMatrixTranspose(world));
+	item.color = color;
+	return item;
 }
 
 /// <summary>

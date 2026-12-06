@@ -20,6 +20,11 @@ public:
 	void Submit(const Mesh* mesh, FXMMATRIX world, const XMFLOAT4& color);
 
 	/// <summary>
+	/// 이번 프레임 와이어프레임 목록에 추가한다. 일반 메시를 모두 그린 뒤 그 위에 겹쳐 그린다. (선택 표시 등)
+	/// </summary>
+	void SubmitWireframe(const Mesh* mesh, FXMMATRIX world, const XMFLOAT4& color);
+
+	/// <summary>
 	/// 오브젝트 상수버퍼를 초기 용량으로 만든다.
 	/// </summary>
 	bool OnInitialize(const EngineContext& context) override;
@@ -54,9 +59,12 @@ private:
 	static const UINT ObjectCBStride = (sizeof(ObjectConstant) + 255) & ~255;
 
 	bool EnsureCapacity(size_t count);
+	void DrawItems(ID3D12GraphicsCommandList* cmdList, const std::vector<DrawItem>& items, size_t firstSlot);
+	static DrawItem MakeItem(const Mesh* mesh, FXMMATRIX world, const XMFLOAT4& color);
 	void ReleaseBuffer();
 
 	std::vector<DrawItem> m_drawItems;
+	std::vector<DrawItem> m_wireframeItems;
 	ComPtr<ID3D12Resource> m_objectCB;
 	BYTE* m_objectCBMapped = nullptr;
 	size_t m_capacity = 0;
