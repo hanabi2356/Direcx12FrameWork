@@ -1,6 +1,15 @@
 #include "Engine.h"
 #include "EngineGraphicsCore.h"
 
+#include "TimeManager.h"
+#include "InputManager.h"
+
+Engine::Engine()
+{
+	m_imguiLayer = std::make_unique<ImGuiLayer>();
+	m_renderer = std::make_unique<Renderer>();
+}
+
 /// <summary>
 /// 서브시스템을 목록 끝에 추가한다. nullptr은 무시한다.
 /// </summary>
@@ -19,6 +28,9 @@ bool Engine::Initialize(const EngineContext& context)
 	m_context = context;
 	m_initializedCount = 0;
 
+	//Manager Instance 생성
+	ManagerInitialize();
+
 	for (ISubsystem* subsystem : m_subsystems)
 	{
 		if (subsystem->OnInitialize(m_context) == false)
@@ -27,6 +39,20 @@ bool Engine::Initialize(const EngineContext& context)
 	}
 	m_isInitialized = true;
 	return true;
+}
+
+/// <summary>
+/// Manager를 순서대로 등록한다
+/// </summary>
+void Engine::ManagerInitialize()
+{
+
+	Register(TimeManager::GetInstance());
+	Register(EngineGraphicsCore::GetInstance());
+	//Renderer -> ImGui 순으로 등록
+	Register(m_renderer.get()); // 메시를 먼저 그리고
+	Register(m_imguiLayer.get()); // UI를 그 위에 그린다 
+	Register(InputManager::GetInstance()); // LateUpdate에서 키 상태 갱신
 }
 
 /// <summary>
@@ -90,3 +116,5 @@ void Engine::Shutdown()
 	m_isInitialized = false;
 	m_subsystems.clear();
 }
+
+

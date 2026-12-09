@@ -42,18 +42,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	context.height = height;
 
 	// 등록 순서 = 초기화 / 업데이트 순서, 종료는 역순
-	Renderer renderer;
-	ImGuiLayer imguiLayer;
-	Engine engine;
-	engine.Register(TimeManager::GetInstance());
-	engine.Register(EngineGraphicsCore::GetInstance());
-	engine.Register(&renderer);                         // 메시를 먼저 그리고
-	engine.Register(&imguiLayer);                       // UI를 그 위에 그린다
-	engine.Register(InputManager::GetInstance());       // LateUpdate에서 키 상태 갱신
 
-	if (engine.Initialize(context) == false)
+	Engine* engine = Engine::GetInstance();
+
+	if (engine->Initialize(context) == false)
 	{
-		engine.Shutdown();
+		engine->Shutdown();
 		return -1;
 	}
 
@@ -73,7 +67,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	MeshLibrary meshes;
 	if (meshes.Initialize(EngineGraphicsCore::GetInstance()->GetDevice()) == false)
 	{
-		engine.Shutdown();
+		engine->Shutdown();
 		return -1;
 	}
 	std::shared_ptr<Mesh> cubeMesh = meshes.Get("Cube");
@@ -108,20 +102,20 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	while (window.ProcessMessages())
 	{
-		engine.Update();
+		engine->Update();
 
 		editor.Draw();            // UI 그리기 + 생성/삭제/부모 변경 적용
 		editorCamera.Update(TimeManager::GetInstance()->GetDeltaTime());
 		scene.Update();
 		camera.Update();
 
-		scene.Render(renderer);   // 그릴 목록만 제출
-		editor.SubmitGizmos(renderer); // 선택 표시 (와이어프레임)
-		engine.Render(&camera);   // 실제 그리기 (Renderer → ImGui)
-		engine.LateUpdate();
+		scene.Render(Engine::GetInstance()->GetRenderer());   // 그릴 목록만 제출
+		editor.SubmitGizmos(Engine::GetInstance()->GetRenderer()); // 선택 표시 (와이어프레임)
+		engine->Render(&camera);   // 실제 그리기 (Renderer → ImGui)
+		engine->LateUpdate();
 	}
 
-	engine.Shutdown();
+	engine->Shutdown();
 	EngineGraphicsCore::DestroyManager();
 	return 0;
 }

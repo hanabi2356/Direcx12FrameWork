@@ -1,16 +1,23 @@
 #pragma once
 #include<vector>
+#include<memory>
 #include"ISubsystem.h"
+#include "Singleton.h"
+#include "Renderer.h"
+#include "ImGuiLayer.h"
 
 class Camera;
+
 
 /// <summary>
 /// 등록된 서브시스템의 초기화 / 업데이트 / 렌더 / 종료 순서를 관리한다.
 /// 서브시스템의 소유권은 갖지 않는다.
 /// </summary>
-class Engine
+class Engine : public Singleton<Engine>
 {
+	friend class Singleton<Engine>;
 public:
+	
 	/// <summary>
 	/// 서브시스템을 등록한다. 등록 순서가 곧 초기화·업데이트 순서이다.
 	/// </summary>
@@ -41,9 +48,15 @@ public:
 	/// </summary>
 	void Shutdown();
 
+	Renderer& GetRenderer() const { return *m_renderer; }
+private:
+	Engine();
+	void ManagerInitialize();
 private:
 	std::vector<ISubsystem*> m_subsystems;
 	size_t m_initializedCount = 0;
 	bool m_isInitialized = false;
 	EngineContext m_context;
+	std::unique_ptr<ImGuiLayer> m_imguiLayer;
+	std::unique_ptr<Renderer> m_renderer;
 };
