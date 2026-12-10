@@ -35,32 +35,39 @@ bool Renderer::OnInitialize(const EngineContext& context)
 }
 
 /// <summary>
-/// 일반 목록을 기본 파이프라인으로 먼저 그리고, 와이어프레임 목록을 그 위에 그린 뒤 두 목록을 비운다.
+/// 일반 목록을 기본 파이프라인으로 먼저 그리고, 와이어프레임 목록을 그 위에 그린다.
 /// 두 목록은 상수버퍼 칸을 이어서 쓴다. (일반: 0 ~ n-1, 와이어프레임: n ~)
-/// BeginFrame에서 이전 프레임 GPU 작업이 끝날 때까지 기다리므로 상수버퍼 하나를 매 프레임 덮어써도 안전하다.
+/// 카메라가 여러 대여도 같은 칸에 같은 값을 다시 쓰므로 충돌하지 않는다.
+/// 용량 확장은 첫 카메라에서만 일어나므로(이후 카메라는 개수가 같음) 이미 기록한 명령이 버퍼를 잃지 않는다.
+/// BindDefaultPipeline이 현재 카메라의 프레임 상수버퍼를 다시 연결하므로 카메라별 View / Projection이 유지된다.
 /// </summary>
-void Renderer::OnRender(ID3D12GraphicsCommandList* cmdList)
+void Renderer::OnRenderCamera(ID3D12GraphicsCommandList* cmdList, const Camera& camera)
 {
 	const size_t total = m_drawItems.size() + m_wireframeItems.size();
 	if (total == 0) return;
+	if (EnsureCapacity(total) == false) return;
+	
+	EngineGraphicsCore* graphics = EngineGraphicsCore::GetInstance();
+	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-	if (EnsureCapacity(total))
+	if (m_drawItems.empty() == false)
 	{
-		EngineGraphicsCore* graphics = EngineGraphicsCore::GetInstance();
-		cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-		if (m_drawItems.empty() == false)
-		{
-			graphics->BindDefaultPipeline();
-			DrawItems(cmdList, m_drawItems, 0);
-		}
-		if (m_wireframeItems.empty() == false)
-		{
-			graphics->BindWireframePipeline();
-			DrawItems(cmdList, m_wireframeItems, m_drawItems.size());
-		}
+		graphics->BindDefaultPipeline();
+		DrawItems(cmdList, m_drawItems, 0);
 	}
+	if (m_wireframeItems.empty() == false)
+	{
+		graphics->BindWireframePipeline();
+		DrawItems(cmdList, m_wireframeItems, m_drawItems.size());
+	}
+}
 
+
+/// <summary>
+/// 이번 프레임의 두 목록을 비운다
+/// </summary>
+void Renderer::OnLateUpdate()
+{
 	m_drawItems.clear();
 	m_wireframeItems.clear();
 }

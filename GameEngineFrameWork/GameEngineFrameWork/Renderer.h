@@ -32,8 +32,13 @@ public:
 	/// <summary>
 	/// 모아둔 목록을 상수버퍼에 올리고 하나씩 그린 뒤 목록을 비운다.
 	/// </summary>
-	void OnRender(ID3D12GraphicsCommandList* cmdList) override;
+	void OnRenderCamera(ID3D12GraphicsCommandList* cmdList, const Camera& camera) override;
 
+	/// <summary>
+	/// 모든 카메라를 그린 뒤 이번 프레임 목록을 비운다
+	/// </summary>
+	void OnLateUpdate() override;
+	
 	/// <summary>
 	/// 상수버퍼를 해제한다.
 	/// </summary>

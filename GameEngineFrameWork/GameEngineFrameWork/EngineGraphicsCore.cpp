@@ -256,9 +256,13 @@ void EngineGraphicsCore::FlushCommandQueue()
 	}
 }
 
-void EngineGraphicsCore::BeginFrame(Camera* camera)
+/// <summary>
+/// 이전 프레임 GPU 작업을 기다린 뒤 커맨드 리스트를 리셋하고, 백버퍼를 RT 상태로 바꿔 바인딩한다.
+/// 어떤 카메라도 덮지 않는 영역에 이전 프레임 잔상이 남지 않도록 화면 전체를 검정 / 깊이 1로 한 번 지운다.
+/// 카메라별 설정은 BeginCamera에서 한다
+/// </summary>
+void EngineGraphicsCore::BeginFrame()
 {
-	if (camera == nullptr) return;
 
 	FlushCommandQueue();
 	m_cmdAllocator->Reset();
@@ -275,16 +279,47 @@ void EngineGraphicsCore::BeginFrame(Camera* camera)
 	auto rtv = CurrentBackBufferView();
 	auto dsv = DepthStencilView();
 	m_cmdList->OMSetRenderTargets(1, &rtv, TRUE, &dsv);
+
+	const float black[] = { 0.0f, 0.0f, 0.0f, 1.0f };
+	m_cmdList->ClearRenderTargetView(rtv, black, 0, nullptr);
+	m_cmdList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
+
+	m_currentFrameCBAddress = m_frameCBGroupAddress;
+	BindDefaultPipeline();
+	SetViewport(m_screenViewport);
+
+}
+
+/// <summary>
+/// cameraIndex번 프레임 상수버퍼 칸에 이 카메라의 View / Projection을 쓰고 현재 칸으로 바인딩한다
+/// 커맨드 리스트는 나중에 실행되므로 카메라마다 다른 칸을 써야 서로 덮어쓰지 않는다
+/// 이어서 viewportRect(0~1 비율)로 뷰포트를 계산해 설정하고, 그 영역만 ClearFlags에 따라 지운다
+/// </summary>
+bool EngineGraphicsCore::BeginCamera(const Camera& camera, UINT cameraIndex)
+{
+	if (cameraIndex >= MaxCameraCount || m_frameCBMapped == nullptr) return false;
+
+	FrameConstant fc = {};
+	fc.view = XMMatrixTranspose(camera.GetViewMatrix());
+	fc.projection = XMMatrixTranspose(camera.GetProjectionMatrix());
+	memcpy(m_frameCBMapped + cameraIndex * FrameCBStride, &fc, sizeof(FrameConstant));
+
+	m_currentFrameCBAddress = m_frameCBGroupAddress + cameraIndex * FrameCBStride;
 	BindDefaultPipeline();
 
-	if (m_frameCBMapped)
-	{
-		FrameConstant fc = {};
-		fc.view = XMMatrixTranspose(camera->GetViewMatrix());
-		fc.projection = XMMatrixTranspose(camera->GetProjectionMatrix());
-		memcpy(m_frameCBMapped, &fc, sizeof(FrameConstant));
-	}
+	const XMFLOAT4 rect = camera.GetViewportRect();
+	D3D12_VIEWPORT vp = {};
+	vp.TopLeftX = rect.x * m_clientWidth;
+	vp.TopLeftY = rect.y * m_clientHeight;
+	vp.Width = rect.z * m_clientWidth;
+	vp.Height = rect.w * m_clientHeight;
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+	SetViewport(vp);
 
+	Clear(camera.GetClearFlags(), camera.GetBackgroundColor(), ToRect(vp));
+
+	return false;
 }
 
 /// <summary>
@@ -307,7 +342,7 @@ void EngineGraphicsCore::BindWireframePipeline()
 	m_cmdList->SetGraphicsRootConstantBufferView(RootParam_FrameCB, m_frameCBGroupAddress);
 }
 
-void EngineGraphicsCore::Clear(Camera::ClearFlags flag, const XMFLOAT4& color, float depth, UINT8 stencil)
+void EngineGraphicsCore::Clear(Camera::ClearFlags flag, const XMFLOAT4& color, const D3D12_RECT& rect, float depth, UINT8 stencil)
 {
 	auto rtv = CurrentBackBufferView();
 	auto dsv = DepthStencilView();
@@ -367,6 +402,17 @@ D3D12_CPU_DESCRIPTOR_HANDLE EngineGraphicsCore::CurrentBackBufferView() const
 D3D12_CPU_DESCRIPTOR_HANDLE EngineGraphicsCore::DepthStencilView() const
 {
 	return m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+}
+
+D3D12_RECT EngineGraphicsCore::ToRect(const D3D12_VIEWPORT& viewport)
+{
+	D3D12_RECT rect = {
+		(LONG)viewport.TopLeftX,
+		(LONG)viewport.TopLeftY,
+		(LONG)(viewport.TopLeftX + viewport.Width),
+		(LONG)(viewport.TopLeftY + viewport.Height)
+	};
+	return rect;
 }
 
 bool EngineGraphicsCore::CreateFrameConstantBuffer()

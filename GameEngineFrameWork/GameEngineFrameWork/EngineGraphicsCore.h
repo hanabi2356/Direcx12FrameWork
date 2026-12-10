@@ -16,7 +16,17 @@ struct FrameConstant
 
 class EngineGraphicsCore : public Singleton<EngineGraphicsCore>, public ISubsystem
 {
+public:
+	/// <summary>
+	/// 한 프레임에 그릴 수 있는 최대 카메라 수(프레임 상수버퍼 슬롯 수)
+	/// </summary>
+	static const UINT MaxCameraCount = 4;
 private:
+
+	/// <summary>
+	/// 프레임 상수버퍼 한 칸의 크기(CBV 256바이트 정렬)
+	/// </summary>
+	static const UINT FrameCBStride = (sizeof(FrameConstant) + 255) & ~255;
 	/// <summary>
 	/// 디바이스, 팩토리
 	/// </summary>
@@ -61,10 +71,12 @@ private:
 
 	/// <summary>
 	/// Frame CB(Upload Heap)
+	/// m_frameCBGroupAddress: 0번 칸 주소, m_currentFrameCBAddress: 지금 그리는 카메라의 칸 주소
 	/// </summary>
 	ComPtr<ID3D12Resource> m_frameCB;
 	BYTE* m_frameCBMapped = nullptr;
 	D3D12_GPU_VIRTUAL_ADDRESS m_frameCBGroupAddress = 0;
+	D3D12_GPU_VIRTUAL_ADDRESS m_currentFrameCBAddress = 0;
 
 	ComPtr<ID3D12RootSignature> m_rootSignature;
 	ComPtr<ID3D12PipelineState> m_pso;
@@ -101,8 +113,18 @@ public:
 	void OnResize();
 	void FlushCommandQueue();
 
-	void BeginFrame(Camera* camera);
-	void Clear(Camera::ClearFlags flag, const XMFLOAT4& color, float depth = 1.0f, UINT8 stencil = 0);
+	/// <summary>
+	/// 프레임당 한 번: 이전 프레임 대기, 커맨드 리스트 리셋, 백버퍼를 RT 상태로 바꾸고 화면 전체를 지운다
+	/// </summary>
+	void BeginFrame();
+
+	/// <summary>
+	/// 카메라마다 한 번: cameraIndex번 프레임 상수버퍼 칸에 View / Projection을 쓰고 바인딩 한 뒤,
+	/// 카메라 뷰포트를 설정하고 그 영역만 ClearFlags에 따라 지운다. 칸 수를 넘으면 false를 반환
+	/// </summary>
+	bool BeginCamera(const Camera& camera, UINT cameraIndex);
+
+	void Clear(Camera::ClearFlags flag, const XMFLOAT4& color, const D3D12_RECT& rect, float depth = 1.0f, UINT8 stencil = 0);
 	void SetViewport(const D3D12_VIEWPORT& viewport);
 	void EndFrame();
 
@@ -130,6 +152,12 @@ public:
 	int GetClientWidth() const { return m_clientWidth; }
 	int GetClientHeight() const { return m_clientHeight; }
 
+	/// <summary>
+	/// 화면 전체 뷰포트. 카메라를 다 그린 뒤 오버레이(UI)를 그리기 전에 되돌릴 때 쓴다
+	/// </summary>
+	/// <returns></returns>
+	const D3D12_VIEWPORT& GetScreenViewport()const { return m_screenViewport; }
+
 /// <summary>
 /// Imgui Test
 /// </summary>
@@ -142,6 +170,13 @@ public:
 private:
 	D3D12_CPU_DESCRIPTOR_HANDLE CurrentBackBufferView() const;
 	D3D12_CPU_DESCRIPTOR_HANDLE DepthStencilView() const;
+
+	/// <summary>
+	/// 뷰포트 영역을 정수 사각형(Scissor / Clear 영역)으로 바꾼다
+	/// </summary>
+	/// <param name="viewport"></param>
+	/// <returns></returns>
+	static D3D12_RECT ToRect(const D3D12_VIEWPORT& viewport);
 
 	bool CreateFrameConstantBuffer();
 

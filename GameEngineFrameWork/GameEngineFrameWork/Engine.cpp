@@ -65,29 +65,49 @@ void Engine::Update()
 }
 
 /// <summary>
-/// BeginFrame → 카메라 뷰포트 설정 → Clear → 서브시스템 OnRender → EndFrame 순서로 한 프레임을 그린다.
+/// 카메라 하나를 목록으로 감싸 Render(cameras)에 넘긴다. nullptr이면 빈 목록(배경 + UI만)으로 그린다.
 /// </summary>
 void Engine::Render(Camera* camera)
 {
+	std::vector<Camera*> cameras;
+	if (camera != nullptr)
+	{
+		cameras.push_back(camera);
+	}
+	Render(cameras);
+}
+
+/// <summary>
+/// BeginFrame -> (카메라마다: BeginCamera -> 서브시스템 OnRenderCamera) -> 화면 전체 뷰포트 복구
+/// -> 서브시스템 OnRender(오버레이) -> EndFrame 순서로 한 프레임을 그린다
+/// 카메라 순번이 곧 프레임 상수버퍼 칸 번호이며, 칸이 모자라면 나머지 카메라는 건너띈다
+/// </summary>
+/// <param name="cameras"></param>
+void Engine::Render(const std::vector<Camera*>& cameras)
+{
 	auto* graphics = EngineGraphicsCore::GetInstance();
+	ID3D12GraphicsCommandList* cmdList = graphics->GetCommandList();
 
-	graphics->BeginFrame(camera);
+	graphics->BeginFrame();
 
-	const auto& rect = camera->GetViewportRect();
-	D3D12_VIEWPORT vp = {};
-	vp.TopLeftX = rect.x * m_context.width;
-	vp.TopLeftY = rect.y * m_context.height;
-	vp.Width = rect.z * m_context.width;
-	vp.Height = rect.w * m_context.height;
-	vp.MinDepth = 0.0f;
-	vp.MaxDepth = 1.0f;
-	graphics->SetViewport(vp);
+	UINT cameraIndex = 0;
+	for (Camera* camera : cameras)
+	{
+		if (camera == nullptr) continue;
+		if (graphics->BeginCamera(*camera, cameraIndex) == false)break;
+		++cameraIndex;
 
-	graphics->Clear(camera->GetClearFlags(), camera->GetBackgroundColor());
+		for (ISubsystem* subsystem : m_subsystems)
+		{
+			subsystem->OnRenderCamera(cmdList, *camera);
+		}
+	}
 
+	graphics->SetViewport(graphics->GetScreenViewport());
 	for (ISubsystem* subsystem : m_subsystems)
-		subsystem->OnRender(graphics->GetCommandList());
-
+	{
+		subsystem->OnRender(cmdList);
+	}
 	graphics->EndFrame();
 }
 

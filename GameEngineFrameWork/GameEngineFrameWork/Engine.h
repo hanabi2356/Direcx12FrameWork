@@ -39,6 +39,12 @@ public:
 	void Render(Camera* camera);
 
 	/// <summary>
+	/// 목록 순서대로 카메라마다 OnRenderCamera를 호출하고, 마지막에 화면 전체로 OnRender(오버레이)를 호출한다
+	/// 뒤에 있는 카메라가 앞 카메라 위에 그려진다. 최대 EngineGraphicsCore::MaxCameraCount
+	/// </summary>
+	void Render(const std::vector<Camera*>& cameras);
+
+	/// <summary>
 	/// 렌더링 이후 단계: 모든 서브시스템의 OnLateUpdate 호출
 	/// </summary>
 	void LateUpdate();
