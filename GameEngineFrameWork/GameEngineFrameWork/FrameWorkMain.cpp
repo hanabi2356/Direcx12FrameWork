@@ -18,7 +18,9 @@
 /// <summary>
 /// 프로그램 진입점
 /// 윈도우를 만들고 서브시스템을 Engine에 등록한 뒤 메인 루프를 돌린다.
-/// 새 시스템은 Register 한 줄만 추가하면 초기화 / 업데이트 / 종료에 자동으로 포함된다.
+/// 화면을 좌우로 나눠 왼쪽은 에디터(Scene) 카메라, 오른쪽은 고정된 Game 카메라로 같은 씬을 그린다
+/// 각 카메라의 aspect는 자기 뷰포트 크기(전체 크기 * 영역 비율) 기준으로 계산한다
+/// 새 시스템은 Register 한 줄만 추가하면 초기화 / 업데이트 / 종료에 자동으로 포함된다
 /// </summary>
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	_In_opt_ HINSTANCE hPrevInstance,
@@ -51,8 +53,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		return -1;
 	}
 
+	// ---- Scene 카메라 (왼쪽 절반) ----
+	const XMFLOAT4 sceneRect = { 0.0f, 0.0f, 0.5f, 1.0f };
 	Camera camera;
-	camera.SetAspectRatio(static_cast<float>(width) / height);
+	camera.SetViewRect(sceneRect);
+	camera.SetAspectRatio((width * sceneRect.z) / (height * sceneRect.w));
 
 	// 에디터 카메라: 우클릭+WASD 비행, 휠클릭 Pan, Alt+좌클릭 Orbit, 휠 Zoom
 	EditorCamera editorCamera(camera);
@@ -60,6 +65,18 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	camera.SetBackgroundColor(color);
+
+	// ---- Game 카메라 (오른쪽 절반, 고정 시점) ----
+	const XMFLOAT4 gameRect = { 0.5f, 0.0f, 0.5f, 1.0f };
+	Camera gameCamera;
+	gameCamera.SetViewRect(gameRect);
+	gameCamera.SetAspectRatio((width * gameRect.z) / (height * gameRect.w));
+	gameCamera.SetPosition(XMVectorSet(0.0f, 3.0f, -6.0f, 1.0f));
+	gameCamera.SetLookAt(XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f));
+	gameCamera.SetBackgroundColor({ 0.15f, 0.15f, 0.2f, 1.0f });
+
+	// 그리는 순서 = 목록 순서 (뒤 카메라가 위에 그려짐)
+	const std::vector<Camera*> cameras = { &camera, &gameCamera };
 
 	Scene scene("SampleScene");
 
@@ -108,10 +125,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		editorCamera.Update(TimeManager::GetInstance()->GetDeltaTime());
 		scene.Update();
 		camera.Update();
+		gameCamera.Update();
 
 		scene.Render(Engine::GetInstance()->GetRenderer());   // 그릴 목록만 제출
 		editor.SubmitGizmos(Engine::GetInstance()->GetRenderer()); // 선택 표시 (와이어프레임)
-		engine->Render(&camera);   // 실제 그리기 (Renderer → ImGui)
+		engine->Render(cameras);   // 카메라마다 Renderer -> 마지막에 ImGui
 		engine->LateUpdate();
 	}
 
