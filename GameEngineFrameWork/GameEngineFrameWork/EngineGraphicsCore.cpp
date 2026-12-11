@@ -319,7 +319,7 @@ bool EngineGraphicsCore::BeginCamera(const Camera& camera, UINT cameraIndex)
 
 	Clear(camera.GetClearFlags(), camera.GetBackgroundColor(), ToRect(vp));
 
-	return false;
+	return true;
 }
 
 /// <summary>
@@ -329,7 +329,7 @@ void EngineGraphicsCore::BindDefaultPipeline()
 {
 	m_cmdList->SetGraphicsRootSignature(m_rootSignature.Get());
 	m_cmdList->SetPipelineState(m_pso.Get());
-	m_cmdList->SetGraphicsRootConstantBufferView(RootParam_FrameCB, m_frameCBGroupAddress);
+	m_cmdList->SetGraphicsRootConstantBufferView(RootParam_FrameCB, m_currentFrameCBAddress);
 }
 
 /// <summary>
@@ -339,7 +339,7 @@ void EngineGraphicsCore::BindWireframePipeline()
 {
 	m_cmdList->SetGraphicsRootSignature(m_rootSignature.Get());
 	m_cmdList->SetPipelineState(m_wireframePso.Get());
-	m_cmdList->SetGraphicsRootConstantBufferView(RootParam_FrameCB, m_frameCBGroupAddress);
+	m_cmdList->SetGraphicsRootConstantBufferView(RootParam_FrameCB, m_currentFrameCBAddress);
 }
 
 void EngineGraphicsCore::Clear(Camera::ClearFlags flag, const XMFLOAT4& color, const D3D12_RECT& rect, float depth, UINT8 stencil)
@@ -350,8 +350,8 @@ void EngineGraphicsCore::Clear(Camera::ClearFlags flag, const XMFLOAT4& color, c
 
 	if (flag == Camera::ClearFlags::SolidColor)
 	{
-		m_cmdList->ClearRenderTargetView(rtv, c, 0, nullptr);
-		m_cmdList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, depth, stencil, 0, nullptr);
+		m_cmdList->ClearRenderTargetView(rtv, c, 1, &rect);
+		m_cmdList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, depth, stencil, 1, &rect);
 	}
 	else if (flag == Camera::ClearFlags::DepthOnly)
 	{
@@ -417,7 +417,7 @@ D3D12_RECT EngineGraphicsCore::ToRect(const D3D12_VIEWPORT& viewport)
 
 bool EngineGraphicsCore::CreateFrameConstantBuffer()
 {
-	const UINT size = (sizeof(FrameConstant) + 255) & ~255;
+	const UINT size = FrameCBStride * MaxCameraCount;
 
 	D3D12_HEAP_PROPERTIES heapProps = {};
 	heapProps.Type = D3D12_HEAP_TYPE_UPLOAD;
