@@ -8,9 +8,19 @@ public:
 	enum class ProjectionType {Perspective, Orthographics};
 	enum class ClearFlags {SolidColor, DepthOnly, DontColor};
 
+	/// <summary>
+	/// 기본값(원점을 바라보는 원근 카메라, 화면 전체 뷰포트)으로 생성한다
+	/// </summary>
 	Camera() = default;
+
+	/// <summary>
+	/// 소유한 리소스가 없으므로 기본 소멸자 사용
+	/// </summary>
 	~Camera() = default;
 
+	/// <summary>
+	/// 위치 / 주시점 / up으로 view 행렬을 매 프레임 갱신하고, 투영 설정이 바뀐 경우에만 Projection을 다시 계산
+	/// </summary>
 	void Update();
 
 	/// <summary>
@@ -19,22 +29,65 @@ public:
 	/// </summary>
 	Ray ScreenPointToRay(float screenX, float screenY, float screenWidth, float screenHeight) const;
 
+	/// <summary>
+	/// view 행렬 반환
+	/// </summary>
 	const XMMATRIX& GetViewMatrix() const { return m_viewMatrix; }
+
+	/// <summary>
+	/// projection 행렬 반환
+	/// </summary>
 	const XMMATRIX& GetProjectionMatrix() const { return m_projectionMatrix; }
+
+	/// <summary>
+	/// 이 카메라 영역을 그리기 전에 무엇을 지울지(색 + 깊이 / 깊이만 / 안 지움)을 반환
+	/// </summary>
 	ClearFlags GetClearFlags() const { return m_clearFlags; }
+
+	/// <summary>
+	/// SolidColor일 때 영역을 채울 배경색을 반환
+	/// </summary>
 	XMFLOAT4 GetBackgroundColor() const { return m_backgroundColor; }
+
+	/// <summary>
+	/// 렌더 타겟 대비 뷰포트 영역(x, y, width, height, 0~1 비율)을 반환
+	/// </summary>
 	XMFLOAT4 GetViewportRect() const { return m_viewportRect; }
 
+	/// <summary>
+	/// 카메라의 위치 설정(view 행렬에 반영)
+	/// </summary>
 	void SetPosition(XMVECTOR pos) { m_position = pos; }
+
+	/// <summary>
+	/// 바라볼 월드 지점을 설정(view 행렬에 반영)
+	/// </summary>
 	void SetLookAt(XMVECTOR target) { m_lookAt = target; }
+
+	/// <summary>
+	/// 카메라의 Up 방향을 설정(view 행렬에 반영)
+	/// </summary>
 	void SetUp(XMVECTOR up) { m_up = up; }
 
 	void SetAspectRatio(float aspect);
 	void SetFOV(float fov);
 	void SetNearFar(float nearZ, float farZ);
+
+	/// <summary>
+	/// 영역을 그리기 전 Clear 방식을 결정
+	/// </summary>
 	void SetClearFlags(ClearFlags clearFlags) { m_clearFlags = clearFlags; }
+
+	/// <summary>
+	/// SolidColor일 때 사용할 배경색을 설정
+	/// </summary>
 	void SetBackgroundColor(const XMFLOAT4& color) { m_backgroundColor = color; }
-	void SetViewRect(XMFLOAT4& rect) { m_viewportRect = rect; }
+
+	/// <summary>
+	/// 뷰포트 영역(x, y, width, height, 0~1 비율)을 설정한다. 임시값도 넘길 수 있도록 const 참조를 받는다
+	/// 영역 비율이 바뀌면 SetAspectRatio도 함께 맞춰야 화면이 찌그러지지 않는다
+	/// </summary>
+	void SetViewRect(const XMFLOAT4& rect) { m_viewportRect = rect; }
 
 
 private:
