@@ -25,9 +25,10 @@ public:
 	};
 
 	/// <summary>
-	/// 보여줄 카메라와 그 카메라의 타겟 텍스처를 연결한다. 둘 다 패널보다 오래 살아 있어야 한다
+	/// 보여줄 텍스처와 크기 변경 시 aspect를 맞출 카메라(없으면 nullptr)를 연결한다
+	/// 텍스처와 카메라는 패널보다 오래 살아 있어야 한다
 	/// </summary>
-	ViewportPanel(const std::string& title, Camera& camera, RenderTexture& texture, bool isSceneView, const Layout& defaultLayout);
+	ViewportPanel(const std::string& title, Camera* camera, RenderTexture& texture, bool isSceneView, const Layout& defaultLayout);
 
 	/// <summary>
 	/// 창을 그리고, Scene 창이면 이번 프레임의 창 상태를 EditorContext에 기록한다(창이 안 보이면 hovered = false)
@@ -41,13 +42,13 @@ private:
 	EditorContext::ViewportState DrawImage();
 
 	/// <summary>
-	/// 크기가 바뀐 경우에만 텍스처를 다시 만들고 카메라 aspect를 맞춘다
+	/// 크기가 바뀐 경우에만 텍스처를 다시 만들고, 카메라가 있으면 aspect를 맞춘다
 	/// </summary>
 	void ResizeTarget(unsigned int width, unsigned int height);
 	
 private:
 	std::string m_title;
-	Camera& m_camera;
+	Camera* m_camera;
 	RenderTexture& m_texture;
 	bool m_isSceneView;
 	Layout m_defaultLayout;

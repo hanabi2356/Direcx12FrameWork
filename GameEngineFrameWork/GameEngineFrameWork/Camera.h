@@ -46,6 +46,26 @@ public:
 	const XMMATRIX& GetProjectionMatrix() const { return m_projectionMatrix; }
 
 	/// <summary>
+	/// 세로 시야각(도) 반환 
+	/// </summary>
+	float GetFOV() const { return m_fovY; }
+
+	/// <summary>
+	/// 가로 / 세로 비율 반환. CameraComponent가 타겟 텍스처 비율과 비교할 때 사용
+	/// </summary>
+	float GetAspectRatio() const { return m_aspect; }
+
+	/// <summary>
+	/// 근평면 거리 반환 
+	/// </summary>
+	float GetNearZ() const { return m_nearZ; }
+
+	/// <summary>
+	/// 원평면 거리 반환
+	/// </summary>
+	float GetFarZ() const { return m_farZ; }
+
+	/// <summary>
 	/// 이 카메라 영역을 그리기 전에 무엇을 지울지(색 + 깊이 / 깊이만 / 안 지움)을 반환
 	/// </summary>
 	ClearFlags GetClearFlags() const { return m_clearFlags; }
@@ -82,7 +102,7 @@ public:
 
 	/// <summary>
 	/// 카메라의 Up 방향을 설정(view 행렬에 반영)
-	/// </summary>
+	/// </summary> 
 	void SetUp(XMVECTOR up) { m_up = up; }
 
 	void SetAspectRatio(float aspect);
@@ -118,6 +138,9 @@ public:
 
 
 private:
+	/// <summary>
+	/// 투영 방식(원근 / 직교)에 따라 현재 FOV, 비율, 근 / 원평면으로 Projection 행렬을 만든다
+	/// </summary>
 	void RecalculateProjection();
 
 	XMMATRIX m_viewMatrix = XMMatrixIdentity();

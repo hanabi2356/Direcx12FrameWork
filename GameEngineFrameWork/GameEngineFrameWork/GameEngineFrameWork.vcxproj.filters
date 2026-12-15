@@ -141,6 +141,9 @@
     <ClInclude Include="ViewportPanel.h">
       <Filter>Editor</Filter>
     </ClInclude>
+    <ClInclude Include="CameraComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="GameEngineFrameWork.cpp">
@@ -229,6 +232,9 @@
     </ClCompile>
     <ClCompile Include="ViewportPanel.cpp">
       <Filter>Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="CameraComponent.cpp">
+      <Filter>Component</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

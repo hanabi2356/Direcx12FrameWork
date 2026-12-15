@@ -132,6 +132,7 @@
     <ClInclude Include="..\..\Library\imgui-master\backends\imgui_impl_win32.h" />
     <ClInclude Include="..\..\Library\imgui-master\imgui.h" />
     <ClInclude Include="Camera.h" />
+    <ClInclude Include="CameraComponent.h" />
     <ClInclude Include="Common.h" />
     <ClInclude Include="Component.h" />
     <ClInclude Include="ComponentHeader.h" />
@@ -171,6 +172,7 @@
     <ClCompile Include="..\..\Library\imgui-master\imgui_tables.cpp" />
     <ClCompile Include="..\..\Library\imgui-master\imgui_widgets.cpp" />
     <ClCompile Include="Camera.cpp" />
+    <ClCompile Include="CameraComponent.cpp" />
     <ClCompile Include="EditorCamera.cpp" />
     <ClCompile Include="EditorLayer.cpp" />
     <ClCompile Include="EditorPanels.cpp" />

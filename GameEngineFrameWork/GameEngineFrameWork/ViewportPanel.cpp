@@ -4,9 +4,9 @@
 #include "imgui.h"
 
 /// <summary>
-/// 패널 이름, 카메라, 텍스처, Scene 창 여부, 기본 배치를 저장
+/// 패널 이름, 카메라(nullptr 가능), 텍스처, Scene 창 여부, 기본 배치를 저장
 /// </summary>
-ViewportPanel::ViewportPanel(const std::string& title, Camera& camera, RenderTexture& texture, bool isSceneView, const Layout& defaultLayout)
+ViewportPanel::ViewportPanel(const std::string& title, Camera* camera, RenderTexture& texture, bool isSceneView, const Layout& defaultLayout)
     :m_title(title), m_camera(camera), m_texture(texture), m_isSceneView(isSceneView), m_defaultLayout(defaultLayout)
 {
 }
@@ -71,6 +71,8 @@ void ViewportPanel::ResizeTarget(unsigned int width, unsigned int height)
 {
 	if (m_texture.IsValid() && m_texture.GetWidth() == width && m_texture.GetHeight() == height) return;
 
-	if (m_texture.Resize(width, height))
-		m_camera.SetAspectRatio(static_cast<float>(width) / static_cast<float>(height));
+	if (m_texture.Resize(width, height) && m_camera != nullptr)
+	{
+		m_camera->SetAspectRatio(static_cast<float>(width) / static_cast<float>(height));
+	}
 }

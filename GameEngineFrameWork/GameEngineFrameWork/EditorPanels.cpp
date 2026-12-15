@@ -2,6 +2,7 @@
 #include "Mesh.h"
 #include "MeshLibrary.h"
 #include "MeshRenderer.h"
+#include "CameraComponent.h"
 #include "Scene.h"
 #include "imgui.h"
 #include <algorithm>
@@ -172,6 +173,12 @@ void InspectorPanel::Draw(EditorContext& context)
 	ImGui::Separator();
 	DrawTransform(selected->GetTransform());
 
+	CameraComponent* cameraComponent = selected->GetComponent<CameraComponent>();
+
+	if (cameraComponent == nullptr) return;
+
+	DrawCamera(cameraComponent);
+
 	if (MeshRenderer* meshRenderer = selected->GetComponent<MeshRenderer>())
 	{
 		DrawMeshRenderer(context, meshRenderer);
@@ -180,7 +187,9 @@ void InspectorPanel::Draw(EditorContext& context)
 	{
 		ImGui::Spacing();
 		if (ImGui::Button("Add MeshRenderer", ImVec2(-1.0f, 0.0f)))
+		{
 			selected->AddComponent<MeshRenderer>(context.GetMeshes().Get("Cube"), DirectX::XMFLOAT4(0.8f, 0.8f, 0.8f, 1.0f));
+		}
 	}
 	ImGui::PopID();
 
@@ -222,6 +231,39 @@ void InspectorPanel::DrawTransform(Transform* transform)
 	XMFLOAT3 scale = transform->GetLocalScale();
 	if (ImGui::DragFloat3("Scale", &scale.x, 0.02f))
 		transform->SetLocalScale(scale);
+}
+
+/// <summary>
+/// 시야각(1~179도), 근 / 원평면, 배경색을 편집한다
+/// 근평면은 원평면보다 작게, 원평면은 근평면보다 크게 범위를 묶어 뒤집히지 않게 한다
+/// 위치 / 방향은 Transform이 결정하므로 여기서는 다루지 않는다
+/// </summary>
+void InspectorPanel::DrawCamera(CameraComponent* cameraComponent)
+{
+	if (ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen) == false) return;
+
+	Camera& camera = cameraComponent->GetCamera();
+
+	float fov = camera.GetFOV();
+	if (ImGui::DragFloat("Field of View", &fov, 0.2f, 1.0f, 179.0f))
+	{
+		camera.SetFOV(fov);
+	}
+
+	float nearZ = camera.GetNearZ();
+	float farZ = camera.GetFarZ();
+	const bool nearChanged = ImGui::DragFloat("Near", &nearZ, 0.01f, 0.01f, farZ - 0.01f);
+	const bool farChanged = ImGui::DragFloat("Far", &farZ, 1.0f, nearZ + 0.01f, 100000.0f);
+	if (nearChanged || farChanged)
+	{
+		camera.SetNearFar(nearZ, farZ);
+	}
+	
+	XMFLOAT4 background = camera.GetBackgroundColor();
+	if (ImGui::ColorEdit4("Background", &background.x))
+	{
+		camera.SetBackgroundColor(background);
+	}
 }
 
 /// <summary>

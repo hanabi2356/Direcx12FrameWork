@@ -3,3 +3,4 @@
 #include"GameObject.h"
 #include"Transform.h"
 #include"Scene.h"
+#include"CameraComponent.h"

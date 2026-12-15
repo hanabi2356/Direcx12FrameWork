@@ -1,4 +1,4 @@
-#include"Common.h"
+ï»¿#include"Common.h"
 #include"Window.h"
 #include"TimeManager.h"
 #include"InputManager.h"
@@ -18,11 +18,11 @@
 #include"ViewportPanel.h"
 
 /// <summary>
-/// ÇÁ·Î±×·¥ ÁøÀÔÁ¡
-/// À©µµ¿ì¸¦ ¸¸µé°í ¼­ºê½Ã½ºÅÛÀ» Engine¿¡ µî·ÏÇÑ µÚ ¸ŞÀÎ ·çÇÁ¸¦ µ¹¸°´Ù.
-/// È­¸éÀ» ÁÂ¿ì·Î ³ª´² ¿ŞÂÊÀº ¿¡µğÅÍ(Scene) Ä«¸Ş¶ó, ¿À¸¥ÂÊÀº °íÁ¤µÈ Game Ä«¸Ş¶ó·Î °°Àº ¾ÀÀ» ±×¸°´Ù
-/// °¢ Ä«¸Ş¶óÀÇ aspect´Â ÀÚ±â ºäÆ÷Æ® Å©±â(ÀüÃ¼ Å©±â * ¿µ¿ª ºñÀ²) ±âÁØÀ¸·Î °è»êÇÑ´Ù
-/// »õ ½Ã½ºÅÛÀº Register ÇÑ ÁÙ¸¸ Ãß°¡ÇÏ¸é ÃÊ±âÈ­ / ¾÷µ¥ÀÌÆ® / Á¾·á¿¡ ÀÚµ¿À¸·Î Æ÷ÇÔµÈ´Ù
+/// í”„ë¡œê·¸ë¨ ì§„ì…ì 
+/// ìœˆë„ìš°ë¥¼ ë§Œë“¤ê³  ì„œë¸Œì‹œìŠ¤í…œì„ Engineì— ë“±ë¡í•œ ë’¤ ë©”ì¸ ë£¨í”„ë¥¼ ëŒë¦°ë‹¤.
+/// í™”ë©´ì„ ì¢Œìš°ë¡œ ë‚˜ëˆ  ì™¼ìª½ì€ ì—ë””í„°(Scene) ì¹´ë©”ë¼, ì˜¤ë¥¸ìª½ì€ ê³ ì •ëœ Game ì¹´ë©”ë¼ë¡œ ê°™ì€ ì”¬ì„ ê·¸ë¦°ë‹¤
+/// ê° ì¹´ë©”ë¼ì˜ aspectëŠ” ìê¸° ë·°í¬íŠ¸ í¬ê¸°(ì „ì²´ í¬ê¸° * ì˜ì—­ ë¹„ìœ¨) ê¸°ì¤€ìœ¼ë¡œ ê³„ì‚°í•œë‹¤
+/// ìƒˆ ì‹œìŠ¤í…œì€ Register í•œ ì¤„ë§Œ ì¶”ê°€í•˜ë©´ ì´ˆê¸°í™” / ì—…ë°ì´íŠ¸ / ì¢…ë£Œì— ìë™ìœ¼ë¡œ í¬í•¨ëœë‹¤
 /// </summary>
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	_In_opt_ HINSTANCE hPrevInstance,
@@ -45,7 +45,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	context.width = width;
 	context.height = height;
 
-	// µî·Ï ¼ø¼­ = ÃÊ±âÈ­ / ¾÷µ¥ÀÌÆ® ¼ø¼­, Á¾·á´Â ¿ª¼ø
+	// ë“±ë¡ ìˆœì„œ = ì´ˆê¸°í™” / ì—…ë°ì´íŠ¸ ìˆœì„œ, ì¢…ë£ŒëŠ” ì—­ìˆœ
 
 	Engine* engine = Engine::GetInstance();
 
@@ -55,7 +55,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		return -1;
 	}
 
-	// ---- Ä«¸Ş¶ó°¡ ±×¸± ¿ÀÇÁ½ºÅ©¸° Å¸°Ù (½ÇÁ¦ Å©±â´Â Ã¹ ÇÁ·¹ÀÓ¿¡ Ã¢ Å©±â·Î ¸ÂÃçÁø´Ù) ----
+	// ---- ì¹´ë©”ë¼ê°€ ê·¸ë¦´ ì˜¤í”„ìŠ¤í¬ë¦° íƒ€ê²Ÿ (ì‹¤ì œ í¬ê¸°ëŠ” ì²« í”„ë ˆì„ì— ì°½ í¬ê¸°ë¡œ ë§ì¶°ì§„ë‹¤) ----
 	RenderTexture sceneTexture;
 	RenderTexture gameTexture;
 	if (sceneTexture.Create(width, height) == false || gameTexture.Create(width, height) == false)
@@ -64,33 +64,22 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		return -1;
 	}
 
-	// ---- Scene Ä«¸Ş¶ó (¿¡µğÅÍ Àü¿ë, ±âÁî¸ğ Ç¥½Ã) ----
+	// ---- Scene ì¹´ë©”ë¼ (ì—ë””í„° ì „ìš©, ê¸°ì¦ˆëª¨ í‘œì‹œ) ----
 	Camera camera;
 	camera.SetCameraType(Camera::CameraType::SceneView);
 	camera.SetTargetTexture(&sceneTexture);
 	camera.SetAspectRatio(static_cast<float>(width) / height);
 
-	// ¿¡µğÅÍ Ä«¸Ş¶ó: ¿ìÅ¬¸¯+WASD ºñÇà, ÈÙÅ¬¸¯ Pan, Alt+ÁÂÅ¬¸¯ Orbit, ÈÙ Zoom (Scene Ã¢ À§¿¡¼­¸¸)
+	// ì—ë””í„° ì¹´ë©”ë¼: ìš°í´ë¦­+WASD ë¹„í–‰, íœ í´ë¦­ Pan, Alt+ì¢Œí´ë¦­ Orbit, íœ  Zoom (Scene ì°½ ìœ„ì—ì„œë§Œ)
 	EditorCamera editorCamera(camera);
 	editorCamera.LookAt({ 0.0f, 1.0f, -5.0f }, { 0.0f, 0.0f, 0.0f });
 
 	XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	camera.SetBackgroundColor(color);
 
-	// ---- Game Ä«¸Ş¶ó (°íÁ¤ ½ÃÁ¡) ----
-	Camera gameCamera;
-	gameCamera.SetTargetTexture(&gameTexture);
-	gameCamera.SetAspectRatio(static_cast<float>(width) / height);
-	gameCamera.SetPosition(XMVectorSet(0.0f, 3.0f, -6.0f, 1.0f));
-	gameCamera.SetLookAt(XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f));
-	gameCamera.SetBackgroundColor({ 0.15f, 0.15f, 0.2f, 1.0f });
-
-	// ±×¸®´Â ¼ø¼­ = ¸ñ·Ï ¼ø¼­ (µÚ Ä«¸Ş¶ó°¡ À§¿¡ ±×·ÁÁü)
-	const std::vector<Camera*> cameras = { &camera, &gameCamera };
-
 	Scene scene("SampleScene");
 
-	// ---- °øÀ¯ ¸Ş½Ã (±âº» µµÇüÀº ¿ÀºêÁ§Æ®³¢¸® °øÀ¯) ----
+	// ---- ê³µìœ  ë©”ì‹œ (ê¸°ë³¸ ë„í˜•ì€ ì˜¤ë¸Œì íŠ¸ë¼ë¦¬ ê³µìœ ) ----
 	MeshLibrary meshes;
 	if (meshes.Initialize(EngineGraphicsCore::GetInstance()->GetDevice()) == false)
 	{
@@ -101,7 +90,23 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	std::shared_ptr<Mesh> sphereMesh = meshes.Get("Sphere");
 	std::shared_ptr<Mesh> planeMesh = meshes.Get("Plane");
 
-	// ---- »ùÇÃ ¿ÀºêÁ§Æ® ----
+	// ---- Main Camera (Game ì°½ì— ê·¸ë¦¬ëŠ” ì”¬ ì¹´ë©”ë¼) ----
+
+	//(0, 3, -6)ì—ì„œ ì•„ë˜ë¡œ atan(3/6) â‰ˆ 26.57ë„ ìˆ™ì—¬ ì›ì ì„ ë°”ë¼ë³´ëŠ” ì¹´ë©”ë¼ ì˜¤ë¸Œì íŠ¸ (Hierarchyì— í‘œì‹œë¨)
+	GameObject* mainCameraObject = scene.CreateGameObject("Main Camera");
+	mainCameraObject->GetTransform()->SetLocalPosition({ 0.0f, 3.0f, -6.0f });
+	mainCameraObject->GetTransform()->SetLocalEulerAngles({ 26.57f, 0.0f, 0.0f });
+
+	//Game í…ìŠ¤ì²˜ì— ê·¸ë¦¬ëŠ” ì¹´ë©”ë¼ ì»´í¬ë„ŒíŠ¸ (ìœ„ì¹˜ / ë°©í–¥ì€ ìœ„ Transformì„ ë”°ë¼ê°)
+	CameraComponent* mainCamera = mainCameraObject->AddComponent<CameraComponent>();
+	mainCamera->GetCamera().SetTargetTexture(&gameTexture);
+	mainCamera->GetCamera().SetBackgroundColor({ 0.15f, 0.15f, 0.2f, 1.0f });
+
+	//ì‚­ì œë˜ì–´ë„ ëŠì–´ì§„ í¬ì¸í„°ê°€ ë‚¨ì§€ ì•Šë„ë¡ í¬ì¸í„° ëŒ€ì‹  idë¡œ ê¸°ì–µí•œë‹¤
+	const uint64_t mainCameraId = mainCameraObject->GetId();
+
+
+	// ---- ìƒ˜í”Œ ì˜¤ë¸Œì íŠ¸ ----
 
 	GameObject* plane = scene.CreateGameObject("Plane");
 	plane->GetTransform()->SetLocalPosition({ 0.0f, -0.5f, 0.0f });
@@ -116,37 +121,46 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	sphere->GetTransform()->SetLocalPosition({ 1.2f, 0.0f, 0.0f });
 	sphere->AddComponent<MeshRenderer>(sphereMesh, XMFLOAT4(0.3f, 0.6f, 0.9f, 1.0f));
 
-	// °èÃş È®ÀÎ¿ë: Å¥ºêÀÇ ÀÚ½Ä (Å¥ºê¿Í ÇÔ²² È¸Àü / ÀÌµ¿)
+	// ê³„ì¸µ í™•ì¸ìš©: íë¸Œì˜ ìì‹ (íë¸Œì™€ í•¨ê»˜ íšŒì „ / ì´ë™)
 	GameObject* child = scene.CreateGameObject("CubeChild", cube);
 	child->GetTransform()->SetLocalPosition({ 0.0f, 0.9f, 0.0f });
 	child->GetTransform()->SetLocalScale({ 0.4f, 0.4f, 0.4f });
 	child->AddComponent<MeshRenderer>(cubeMesh, XMFLOAT4(0.95f, 0.8f, 0.2f, 1.0f));
 
-	// ---- ¿¡µğÅÍ UI ----
+	// ---- ì—ë””í„° UI ----
 	EditorLayer editor(scene, meshes, editorCamera);
 	editor.AddPanel(std::unique_ptr<IEditorPanel>(new HierarchyPanel()));
 	editor.AddPanel(std::unique_ptr<IEditorPanel>(new InspectorPanel()));
 
-	// Hierarchy(¿ŞÂÊ)¿Í Inspector(¿À¸¥ÂÊ) »çÀÌ¸¦ À§(Scene) / ¾Æ·¡(Game)·Î ³ª´« Ã¹ ½ÇÇà ¹èÄ¡
-	editor.AddPanel(std::unique_ptr<IEditorPanel>(new ViewportPanel("Scene", camera, sceneTexture, true, { 260.0f, 19.0f, 757.0f, 350.0f })));
-	editor.AddPanel(std::unique_ptr<IEditorPanel>(new ViewportPanel("Game", gameCamera, gameTexture, false, { 260.0f, 369.0f, 757.0f, 351.0f })));
+	// Hierarchy(ì™¼ìª½)ì™€ Inspector(ì˜¤ë¥¸ìª½) ì‚¬ì´ë¥¼ ìœ„(Scene) / ì•„ë˜(Game)ë¡œ ë‚˜ëˆˆ ì²« ì‹¤í–‰ ë°°ì¹˜
+	editor.AddPanel(std::unique_ptr<IEditorPanel>(new ViewportPanel("Scene", &camera, sceneTexture, true, { 260.0f, 19.0f, 757.0f, 350.0f })));
+	editor.AddPanel(std::unique_ptr<IEditorPanel>(new ViewportPanel("Game", nullptr, gameTexture, false, { 260.0f, 369.0f, 757.0f, 351.0f })));
 
 	while (window.ProcessMessages())
 	{
 		engine->Update();
 
-		editor.Draw();            // UI ±×¸®±â + »ı¼º/»èÁ¦/ºÎ¸ğ º¯°æ Àû¿ë
+		editor.Draw();            // UI ê·¸ë¦¬ê¸° + ìƒì„±/ì‚­ì œ/ë¶€ëª¨ ë³€ê²½ ì ìš©
 		editorCamera.Update(TimeManager::GetInstance()->GetDeltaTime());
 		scene.Update();
 		camera.Update();
-		gameCamera.Update();
 
-		scene.Render(Engine::GetInstance()->GetRenderer());   // ±×¸± ¸ñ·Ï¸¸ Á¦Ãâ
-		editor.SubmitGizmos(Engine::GetInstance()->GetRenderer()); // ¼±ÅÃ Ç¥½Ã (¿ÍÀÌ¾îÇÁ·¹ÀÓ)
-		engine->Render(cameras);   // Ä«¸Ş¶ó¸¶´Ù Renderer -> ¸¶Áö¸·¿¡ ImGui
+		//ê·¸ë¦¬ëŠ” ìˆœì„œ = ëª©ë¡ ìˆœì„œ. Main CameraëŠ” ì‚­ì œ / ë¹„í™œì„±ì¼ ìˆ˜ ìˆìœ¼ë¯€ë¡œ ë§¤ í”„ë ˆì„ ì°¾ì•„ì„œ ë„£ëŠ”ë‹¤
+		std::vector<Camera*>cameras = { &camera };
+		if (GameObject* found = scene.FindById(mainCameraId))
+		{
+			CameraComponent* cameraComponent = found->GetComponent<CameraComponent>();
+			if (cameraComponent != nullptr && found->IsActiveInHierarchy())
+			{
+				cameras.push_back(&cameraComponent->GetCamera());
+			}
+		}
+		scene.Render(Engine::GetInstance()->GetRenderer());   // ê·¸ë¦´ ëª©ë¡ë§Œ ì œì¶œ
+		editor.SubmitGizmos(Engine::GetInstance()->GetRenderer()); // ì„ íƒ í‘œì‹œ (ì™€ì´ì–´í”„ë ˆì„)
+		engine->Render(cameras);   // ì¹´ë©”ë¼ë§ˆë‹¤ Renderer -> ë§ˆì§€ë§‰ì— ImGui
 		engine->LateUpdate();
 	}
-	// GPU°¡ ÅØ½ºÃ³¸¦ ´Ù ¾´ µÚ, µğ¹ÙÀÌ½º°¡ Á¤¸®µÇ±â Àü¿¡ ÅØ½ºÃ³¸¦ ¸ÕÀú ³õ´Â´Ù.
+	// GPUê°€ í…ìŠ¤ì²˜ë¥¼ ë‹¤ ì“´ ë’¤, ë””ë°”ì´ìŠ¤ê°€ ì •ë¦¬ë˜ê¸° ì „ì— í…ìŠ¤ì²˜ë¥¼ ë¨¼ì € ë†“ëŠ”ë‹¤.
 	EngineGraphicsCore::GetInstance()->FlushCommandQueue();
 	sceneTexture.Release();
 	gameTexture.Release();

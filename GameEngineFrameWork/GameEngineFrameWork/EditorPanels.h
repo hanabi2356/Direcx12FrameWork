@@ -4,6 +4,7 @@
 class GameObject;
 class Transform;
 class MeshRenderer;
+class CameraComponent;
 
 /// <summary>
 /// 씬의 오브젝트 계층을 트리로 보여주는 패널 (Unity의 Hierarchy)
@@ -30,7 +31,23 @@ public:
 	void Draw(EditorContext& context) override;
 
 private:
+	/// <summary>
+	/// 활성화 체크박스와 이름 입력란
+	/// </summary>
 	void DrawHeader(GameObject* gameObject);
+
+	/// <summary>
+	/// Local Position / Rotation / Scale 편집
+	/// </summary>
 	void DrawTransform(Transform* transform);
+
+	/// <summary>
+	/// 카메라 FOV / Near / Far / BackgroundColor 편집
+	/// </summary>
+	void DrawCamera(CameraComponent* cameraComponent);
+
+	/// <summary>
+	/// Mesh 선택과 색 편집
+	/// </summary>
 	void DrawMeshRenderer(EditorContext& context, MeshRenderer* meshRenderer);
 };
