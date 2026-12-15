@@ -1,5 +1,5 @@
 #include "EngineGraphicsCore.h"
-
+#include "RenderTexture.h"
 EngineGraphicsCore::EngineGraphicsCore()
 	:m_clientWidth(1270), m_clientHeight(720), m_currentBackBuffer(0),
 	m_currentFence(0), m_fenceEvent(nullptr)
@@ -112,7 +112,7 @@ bool EngineGraphicsCore::Initialize(HWND hWnd, int width, int height)
 
 	D3D12_DESCRIPTOR_HEAP_DESC desc = {};
 	desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-	desc.NumDescriptors = 1; // 폰트만이면 1개로 충분
+	desc.NumDescriptors = 1 + MaxRenderTextureCount; 
 	desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 	m_device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&m_imguiSrvHeap));
 
@@ -276,13 +276,12 @@ void EngineGraphicsCore::BeginFrame()
 	barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
 	m_cmdList->ResourceBarrier(1, &barrier);
 
-	auto rtv = CurrentBackBufferView();
-	auto dsv = DepthStencilView();
-	m_cmdList->OMSetRenderTargets(1, &rtv, TRUE, &dsv);
+
+	BindBackBuffer();
 
 	const float black[] = { 0.0f, 0.0f, 0.0f, 1.0f };
-	m_cmdList->ClearRenderTargetView(rtv, black, 0, nullptr);
-	m_cmdList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
+	m_cmdList->ClearRenderTargetView(m_currentRtv, black, 0, nullptr);
+	m_cmdList->ClearDepthStencilView(m_currentDsv, D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
 
 	m_currentFrameCBAddress = m_frameCBGroupAddress;
 	BindDefaultPipeline();
@@ -303,16 +302,34 @@ bool EngineGraphicsCore::BeginCamera(const Camera& camera, UINT cameraIndex)
 	fc.view = XMMatrixTranspose(camera.GetViewMatrix());
 	fc.projection = XMMatrixTranspose(camera.GetProjectionMatrix());
 	memcpy(m_frameCBMapped + cameraIndex * FrameCBStride, &fc, sizeof(FrameConstant));
-
 	m_currentFrameCBAddress = m_frameCBGroupAddress + cameraIndex * FrameCBStride;
+
+	float targetWidth = static_cast<float>(m_clientWidth);
+	float targetHeight = static_cast<float>(m_clientHeight);
+
+	RenderTexture* target = camera.GetTargetTexture();
+	if (target != nullptr && target->IsValid())
+	{
+		target->BeginRender(m_cmdList.Get());
+		m_currentRtv = target->GetRtv();
+		m_currentDsv = target->GetDsv();
+		m_cmdList->OMSetRenderTargets(1, &m_currentRtv, TRUE, &m_currentDsv);
+		targetWidth = static_cast<float>(target->GetWidth());
+		targetHeight = static_cast<float>(target->GetHeight());
+	}
+	else
+	{
+		BindBackBuffer();
+	}
+
 	BindDefaultPipeline();
 
 	const XMFLOAT4 rect = camera.GetViewportRect();
 	D3D12_VIEWPORT vp = {};
-	vp.TopLeftX = rect.x * m_clientWidth;
-	vp.TopLeftY = rect.y * m_clientHeight;
-	vp.Width = rect.z * m_clientWidth;
-	vp.Height = rect.w * m_clientHeight;
+	vp.TopLeftX = rect.x * targetWidth;
+	vp.TopLeftY = rect.y * targetHeight;
+	vp.Width = rect.z * targetWidth;
+	vp.Height = rect.w * targetHeight;
 	vp.MinDepth = 0.0f;
 	vp.MaxDepth = 1.0f;
 	SetViewport(vp);
@@ -320,6 +337,19 @@ bool EngineGraphicsCore::BeginCamera(const Camera& camera, UINT cameraIndex)
 	Clear(camera.GetClearFlags(), camera.GetBackgroundColor(), ToRect(vp));
 
 	return true;
+}
+
+/// <summary>
+/// RenderTexture에 그린 카메라면 텍스처를 SRV 상태로 돌리고 (ImGui가 읽을 수 있게) 백버퍼를 다시 바인딩
+/// 백버퍼에 그린 카메라는 할 일이 없음
+/// </summary>
+void EngineGraphicsCore::EndCamera(const Camera& camera)
+{
+	RenderTexture* target = camera.GetTargetTexture();
+	if (target == nullptr || target->IsValid() == false) return;
+
+	target->EndRender(m_cmdList.Get());
+	BindBackBuffer();
 }
 
 /// <summary>
@@ -342,10 +372,29 @@ void EngineGraphicsCore::BindWireframePipeline()
 	m_cmdList->SetGraphicsRootConstantBufferView(RootParam_FrameCB, m_currentFrameCBAddress);
 }
 
+/// <summary>
+/// ImGui SRV 힙의 다음 빈 칸 핸들(CPU/GPU)을 내준다. 0번 칸은 ImGui 폰트가 쓰므로 1번부터 사용
+/// 반납 기능은 없음. (RenderTexture 수가 고정이고, 크기를 바꿔도 같은 칸을 재사용하기 때문)
+/// </summary>
+bool EngineGraphicsCore::AllocateImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE& outCpu, D3D12_GPU_DESCRIPTOR_HANDLE& outGpu)
+{
+	if (m_imguiSrvHeap == nullptr || m_nextImGuiSrvIndex > MaxRenderTextureCount) return false;
+ 
+	outCpu = m_imguiSrvHeap->GetCPUDescriptorHandleForHeapStart();
+	outGpu = m_imguiSrvHeap->GetGPUDescriptorHandleForHeapStart();
+	outCpu.ptr += static_cast<SIZE_T>(m_nextImGuiSrvIndex) * m_cbvSrvUavDescriptorSize;
+	outGpu.ptr += static_cast<UINT64>(m_nextImGuiSrvIndex) * m_cbvSrvUavDescriptorSize;
+
+	++m_nextImGuiSrvIndex;
+	return true;
+}
+
+
+
 void EngineGraphicsCore::Clear(Camera::ClearFlags flag, const XMFLOAT4& color, const D3D12_RECT& rect, float depth, UINT8 stencil)
 {
-	auto rtv = CurrentBackBufferView();
-	auto dsv = DepthStencilView();
+	auto rtv = m_currentRtv;
+	auto dsv = m_currentDsv;
 	const float c[] = { color.x, color.y, color.z, color.w };
 
 	if (flag == Camera::ClearFlags::SolidColor)
@@ -404,6 +453,13 @@ D3D12_CPU_DESCRIPTOR_HANDLE EngineGraphicsCore::DepthStencilView() const
 	return m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
 }
 
+void EngineGraphicsCore::BindBackBuffer()
+{
+	m_currentRtv = CurrentBackBufferView();
+	m_currentDsv = DepthStencilView();
+	m_cmdList->OMSetRenderTargets(1, &m_currentRtv, TRUE, &m_currentDsv);
+}
+
 D3D12_RECT EngineGraphicsCore::ToRect(const D3D12_VIEWPORT& viewport)
 {
 	D3D12_RECT rect = {
@@ -435,6 +491,7 @@ bool EngineGraphicsCore::CreateFrameConstantBuffer()
 
 	m_frameCB->Map(0, nullptr, reinterpret_cast<void**>(&m_frameCBMapped));
 	m_frameCBGroupAddress = m_frameCB->GetGPUVirtualAddress();
+	m_currentFrameCBAddress = m_frameCBGroupAddress;
 
 	return true;
 }

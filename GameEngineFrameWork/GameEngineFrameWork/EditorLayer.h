@@ -31,6 +31,16 @@ struct EditorCommand
 class EditorContext
 {
 public:
+
+	struct ViewportState
+	{
+		bool hovered = false;
+		float x = 0.0f;
+		float y = 0.0f;
+		float width = 0.0f;
+		float height = 0.0f;
+	};
+
 	EditorContext(Scene& scene, MeshLibrary& meshes, EditorCamera& camera);
 
 	Scene& GetScene() const { return m_scene; }
@@ -53,6 +63,17 @@ public:
 	/// </summary>
 	void ExecuteCommands();
 
+	/// <summary>
+	/// Scene 창의 이번 프레임 상태. 픽킹과 에디터 카메라 입력 허용 여부에 쓴다.
+	/// </summary>
+	const ViewportState& GetSceneView() const { return m_sceneView; }
+
+	/// <summary>
+	/// Scene 창 패널이 매 프레임 자기 상태를 기록한다.
+	/// </summary>
+	void SetSceneView(const ViewportState& state) { m_sceneView = state; }
+
+
 private:
 	void ExecuteCreate(const EditorCommand& command);
 
@@ -61,6 +82,7 @@ private:
 	EditorCamera& m_camera;
 	uint64_t m_selectedId = 0;
 	std::vector<EditorCommand> m_commands;
+	ViewportState m_sceneView;
 };
 
 /// <summary>
@@ -106,6 +128,7 @@ public:
 
 private:
 	void DrawMainMenu();
+	void UpdateSceneInputCapture();
 	void HandleShortcuts();
 	void HandleScenePicking();
 

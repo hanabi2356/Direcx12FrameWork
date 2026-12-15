@@ -14,6 +14,8 @@
 #include"MeshLibrary.h"
 #include"EditorLayer.h"
 #include"EditorPanels.h"
+#include"RenderTexture.h"
+#include"ViewportPanel.h"
 
 /// <summary>
 /// 프로그램 진입점
@@ -53,24 +55,32 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		return -1;
 	}
 
-	// ---- Scene 카메라 (왼쪽 절반) ----
-	const XMFLOAT4 sceneRect = { 0.0f, 0.0f, 0.5f, 1.0f };
-	Camera camera;
-	camera.SetViewRect(sceneRect);
-	camera.SetAspectRatio((width * sceneRect.z) / (height * sceneRect.w));
+	// ---- 카메라가 그릴 오프스크린 타겟 (실제 크기는 첫 프레임에 창 크기로 맞춰진다) ----
+	RenderTexture sceneTexture;
+	RenderTexture gameTexture;
+	if (sceneTexture.Create(width, height) == false || gameTexture.Create(width, height) == false)
+	{
+		engine->Shutdown();
+		return -1;
+	}
 
-	// 에디터 카메라: 우클릭+WASD 비행, 휠클릭 Pan, Alt+좌클릭 Orbit, 휠 Zoom
+	// ---- Scene 카메라 (에디터 전용, 기즈모 표시) ----
+	Camera camera;
+	camera.SetCameraType(Camera::CameraType::SceneView);
+	camera.SetTargetTexture(&sceneTexture);
+	camera.SetAspectRatio(static_cast<float>(width) / height);
+
+	// 에디터 카메라: 우클릭+WASD 비행, 휠클릭 Pan, Alt+좌클릭 Orbit, 휠 Zoom (Scene 창 위에서만)
 	EditorCamera editorCamera(camera);
 	editorCamera.LookAt({ 0.0f, 1.0f, -5.0f }, { 0.0f, 0.0f, 0.0f });
 
 	XMFLOAT4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	camera.SetBackgroundColor(color);
 
-	// ---- Game 카메라 (오른쪽 절반, 고정 시점) ----
-	const XMFLOAT4 gameRect = { 0.5f, 0.0f, 0.5f, 1.0f };
+	// ---- Game 카메라 (고정 시점) ----
 	Camera gameCamera;
-	gameCamera.SetViewRect(gameRect);
-	gameCamera.SetAspectRatio((width * gameRect.z) / (height * gameRect.w));
+	gameCamera.SetTargetTexture(&gameTexture);
+	gameCamera.SetAspectRatio(static_cast<float>(width) / height);
 	gameCamera.SetPosition(XMVectorSet(0.0f, 3.0f, -6.0f, 1.0f));
 	gameCamera.SetLookAt(XMVectorSet(0.0f, 0.0f, 0.0f, 1.0f));
 	gameCamera.SetBackgroundColor({ 0.15f, 0.15f, 0.2f, 1.0f });
@@ -117,6 +127,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	editor.AddPanel(std::unique_ptr<IEditorPanel>(new HierarchyPanel()));
 	editor.AddPanel(std::unique_ptr<IEditorPanel>(new InspectorPanel()));
 
+	// Hierarchy(왼쪽)와 Inspector(오른쪽) 사이를 위(Scene) / 아래(Game)로 나눈 첫 실행 배치
+	editor.AddPanel(std::unique_ptr<IEditorPanel>(new ViewportPanel("Scene", camera, sceneTexture, true, { 260.0f, 19.0f, 757.0f, 350.0f })));
+	editor.AddPanel(std::unique_ptr<IEditorPanel>(new ViewportPanel("Game", gameCamera, gameTexture, false, { 260.0f, 369.0f, 757.0f, 351.0f })));
+
 	while (window.ProcessMessages())
 	{
 		engine->Update();
@@ -132,6 +146,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		engine->Render(cameras);   // 카메라마다 Renderer -> 마지막에 ImGui
 		engine->LateUpdate();
 	}
+	// GPU가 텍스처를 다 쓴 뒤, 디바이스가 정리되기 전에 텍스처를 먼저 놓는다.
+	EngineGraphicsCore::GetInstance()->FlushCommandQueue();
+	sceneTexture.Release();
+	gameTexture.Release();
 
 	engine->Shutdown();
 	EngineGraphicsCore::DestroyManager();

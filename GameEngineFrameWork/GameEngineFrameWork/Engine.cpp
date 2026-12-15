@@ -4,6 +4,9 @@
 #include "TimeManager.h"
 #include "InputManager.h"
 
+/// <summary>
+/// 엔진이 직접 소유하는 서브시스템(ImGuiLayer, Renderer)을 만든다
+/// </summary>
 Engine::Engine()
 {
 	m_imguiLayer = std::make_unique<ImGuiLayer>();
@@ -82,7 +85,6 @@ void Engine::Render(Camera* camera)
 /// -> 서브시스템 OnRender(오버레이) -> EndFrame 순서로 한 프레임을 그린다
 /// 카메라 순번이 곧 프레임 상수버퍼 칸 번호이며, 칸이 모자라면 나머지 카메라는 건너띈다
 /// </summary>
-/// <param name="cameras"></param>
 void Engine::Render(const std::vector<Camera*>& cameras)
 {
 	auto* graphics = EngineGraphicsCore::GetInstance();
@@ -101,6 +103,7 @@ void Engine::Render(const std::vector<Camera*>& cameras)
 		{
 			subsystem->OnRenderCamera(cmdList, *camera);
 		}
+		graphics->EndCamera(*camera);
 	}
 
 	graphics->SetViewport(graphics->GetScreenViewport());

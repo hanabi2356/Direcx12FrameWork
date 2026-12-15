@@ -167,13 +167,14 @@ void EditorLayer::AddPanel(std::unique_ptr<IEditorPanel> panel)
 }
 
 /// <summary>
-/// 메인 메뉴 → 패널 → 단축키 순으로 처리하고, 마지막에 요청된 명령을 씬에 적용한다.
+/// 메인 메뉴 → 패널(Scene 창이 이번 프레임 상태를 기록) → 씬 입력 차다 ㄴ갱싱 -> 단축키 -> 픽킹 순으로 처리하고, 마지막에 요청된 명령을 씬에 적용한다. 입력 차단과 픽킹은 Scene 창 상태가 기록된 뒤여야 하므로 패널 다음에 둔다
 /// </summary>
 void EditorLayer::Draw()
 {
 	DrawMainMenu();
 	for (auto& panel : m_panels)
 		panel->Draw(m_context);
+	UpdateSceneInputCapture();
 	HandleShortcuts();
 	HandleScenePicking();
 
@@ -199,6 +200,17 @@ void EditorLayer::DrawMainMenu()
 }
 
 /// <summary>
+/// Scene 창도 ImGui 창이라 그 위에서는 ImGui가 마우스를 가져간 것으로 보고된다.
+/// 그래서 "Scene 창 이미지 위에 있을 때만 씬 조작 허용, 그 밖(다른 패널, Game 창, 빈 배경)은 모두 차단"으로 덮어쓴다.
+/// Scene에서 시작한 드래그는 EditorCamera가 시작 시점에만 검사하므로 창 밖으로 나가도 유지된다.
+/// </summary>
+void EditorLayer::UpdateSceneInputCapture()
+{
+	const bool sceneHovered = m_context.GetSceneView().hovered;
+	InputManager::GetInstance()->SetUICapture(sceneHovered == false, ImGui::GetIO().WantCaptureKeyboard);
+}
+
+/// <summary>
 /// Delete 키로 선택 오브젝트를 삭제한다. 텍스트 입력 중에는 무시한다.
 /// </summary>
 void EditorLayer::HandleShortcuts()
@@ -210,18 +222,23 @@ void EditorLayer::HandleShortcuts()
 }
 
 /// <summary>
-/// UI 밖에서 좌클릭하면(Alt 없이) 마우스 위치로 반직선을 쏴 가장 가까운 오브젝트를 선택한다.
+/// Scene 창 이미지 위에서 좌클릭하면(Alt 없이) 반직선을 쏴 가장 가까운 오브젝트를 선택한다
+/// 마우스 좌표를 이미지 왼쪽 위 기준 로컬 좌표로 바꾸고, 이미지 크기를 화면 크기로 써서 Ray를 만든다
 /// 아무것도 맞지 않으면 선택을 해제한다. Alt + 좌클릭은 카메라 공전이므로 제외한다.
 /// </summary>
 void EditorLayer::HandleScenePicking()
 {
+	const EditorContext::ViewportState& view = m_context.GetSceneView();
+	if (view.hovered == false || view.width < 1.0f || view.height < 1.0f) return;
+
 	InputManager* input = InputManager::GetInstance();
-	if (input->IsMouseOverUI()) return;
 	if (input->IsKeyDown(VK_LBUTTON) == false || input->IsKeyPressed(VK_MENU)) return;
 
-	const Ray ray = m_context.GetCamera().GetCamera().ScreenPointToRay(
-		static_cast<float>(input->GetMouseX()), static_cast<float>(input->GetMouseY()),
-		static_cast<float>(input->GetScreenWidth()), static_cast<float>(input->GetScreenHeight()));
+	const float localX = static_cast<float>(input->GetMouseX()) - view.x;
+	const float localY = static_cast<float>(input->GetMouseY()) - view.y;
+
+	const Ray ray = m_context.GetCamera().GetCamera().ScreenPointToRay( localX, localY, 
+		view.width, view.height);
 
 	RaycastHit hit;
 	if (m_context.GetScene().Raycast(ray, hit))

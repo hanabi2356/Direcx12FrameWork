@@ -21,12 +21,19 @@ public:
 	/// 한 프레임에 그릴 수 있는 최대 카메라 수(프레임 상수버퍼 슬롯 수)
 	/// </summary>
 	static const UINT MaxCameraCount = 4;
+
+	/// <summary>
+	/// InGui SRV 힙에 만들 수 있는 최대 RednerTexture 수 (0번 칸은 ImGui 폰트용)
+	/// </summary>
+	static const UINT MaxRenderTextureCount = 4;
+
 private:
 
 	/// <summary>
 	/// 프레임 상수버퍼 한 칸의 크기(CBV 256바이트 정렬)
 	/// </summary>
 	static const UINT FrameCBStride = (sizeof(FrameConstant) + 255) & ~255;
+
 	/// <summary>
 	/// 디바이스, 팩토리
 	/// </summary>
@@ -78,6 +85,12 @@ private:
 	D3D12_GPU_VIRTUAL_ADDRESS m_frameCBGroupAddress = 0;
 	D3D12_GPU_VIRTUAL_ADDRESS m_currentFrameCBAddress = 0;
 
+	/// <summary>
+	/// 지금 그리고 있는 렌더 타겟 (백버퍼 또는 카메라의 RenderTexture) Clear가 이 대상을 지운다
+	/// </summary>
+	D3D12_CPU_DESCRIPTOR_HANDLE m_currentRtv = {};
+	D3D12_CPU_DESCRIPTOR_HANDLE m_currentDsv = {};
+
 	ComPtr<ID3D12RootSignature> m_rootSignature;
 	ComPtr<ID3D12PipelineState> m_pso;
 	ComPtr<ID3D12PipelineState> m_wireframePso;
@@ -94,6 +107,8 @@ private:
 	DXGI_FORMAT m_depthStencilFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
 	ComPtr<ID3D12DescriptorHeap> m_imguiSrvHeap; // ImGui 폰트 SRV용
+
+	UINT m_nextImGuiSrvIndex = 1;
 
 public:
 	/// <summary>
@@ -124,6 +139,11 @@ public:
 	/// </summary>
 	bool BeginCamera(const Camera& camera, UINT cameraIndex);
 
+	/// <summary>
+	/// 카메라 그리기 끝: RenderTexture에 그렸으면 SRV 상태로 되돌리고 백버퍼를 다시 바인딩 한다
+	/// </summary>
+	void EndCamera(const Camera& camera);
+
 	void Clear(Camera::ClearFlags flag, const XMFLOAT4& color, const D3D12_RECT& rect, float depth = 1.0f, UINT8 stencil = 0);
 	void SetViewport(const D3D12_VIEWPORT& viewport);
 	void EndFrame();
@@ -138,6 +158,8 @@ public:
 	/// 와이어프레임(조명 없음, 깊이 바이어스) PSO로 바꾼다. 선택 표시처럼 메시 위에 선을 겹쳐 그릴 때 쓴다.
 	/// </summary>
 	void BindWireframePipeline();
+
+	bool AllocateImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE& outCpu, D3D12_GPU_DESCRIPTOR_HANDLE& outGpu);
 
 	/// <summary>
 	/// ISubsystem: 윈도우 핸들과 화면 크기로 디바이스 / 스왑체인 초기화
@@ -158,6 +180,16 @@ public:
 	/// <returns></returns>
 	const D3D12_VIEWPORT& GetScreenViewport()const { return m_screenViewport; }
 
+	/// <summary>
+	/// 색 렌더 타겟 포맷 (PSO와 같아야 하므로 RenderTexture도 이 포맷을 쓴다)
+	/// </summary>
+	DXGI_FORMAT GetBackBufferFormat() const { return m_backBufferFormat; }
+
+	/// <summary>
+	/// 깊이 버퍼 포맷(PSO와 같아야 하므로 RenderTexture도 이 포맷을 씀)
+	/// </summary>
+	DXGI_FORMAT GetDepthStencilFormat() const { return m_depthStencilFormat; }
+
 /// <summary>
 /// Imgui Test
 /// </summary>
@@ -172,10 +204,13 @@ private:
 	D3D12_CPU_DESCRIPTOR_HANDLE DepthStencilView() const;
 
 	/// <summary>
+	/// 백버퍼와 기본 깊이 버퍼를 현재 렌더 타겟으로 바인딩한다
+	/// </summary>
+	void BindBackBuffer();
+
+	/// <summary>
 	/// 뷰포트 영역을 정수 사각형(Scissor / Clear 영역)으로 바꾼다
 	/// </summary>
-	/// <param name="viewport"></param>
-	/// <returns></returns>
 	static D3D12_RECT ToRect(const D3D12_VIEWPORT& viewport);
 
 	bool CreateFrameConstantBuffer();

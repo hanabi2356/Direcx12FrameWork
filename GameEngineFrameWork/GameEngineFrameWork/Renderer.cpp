@@ -1,5 +1,6 @@
 #include "Renderer.h"
 #include "EngineGraphicsCore.h"
+#include "Camera.h"
 #include "Mesh.h"
 #include <cstring>
 
@@ -55,7 +56,8 @@ void Renderer::OnRenderCamera(ID3D12GraphicsCommandList* cmdList, const Camera& 
 		graphics->BindDefaultPipeline();
 		DrawItems(cmdList, m_drawItems, 0);
 	}
-	if (m_wireframeItems.empty() == false)
+	const bool drawGizmos = (camera.GetCameraType() == Camera::CameraType::SceneView);
+	if (drawGizmos && m_wireframeItems.empty() == false)
 	{
 		graphics->BindWireframePipeline();
 		DrawItems(cmdList, m_wireframeItems, m_drawItems.size());

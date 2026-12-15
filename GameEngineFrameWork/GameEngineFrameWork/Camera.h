@@ -2,12 +2,18 @@
 #include"Common.h"
 #include"Geometry.h"
 using namespace DirectX;
+class RenderTexture;
+
 class Camera
 {
 public:
 	enum class ProjectionType {Perspective, Orthographics};
 	enum class ClearFlags {SolidColor, DepthOnly, DontColor};
 
+	/// <summary>
+	/// Game: 게임 화면용 카메라, SceneView: 에디터 Scene 창용 카메라(기즈모는 SceneView에만 그린다)
+	/// </summary>
+	enum class CameraType {Game, SceneView};
 	/// <summary>
 	/// 기본값(원점을 바라보는 원근 카메라, 화면 전체 뷰포트)으로 생성한다
 	/// </summary>
@@ -55,6 +61,16 @@ public:
 	XMFLOAT4 GetViewportRect() const { return m_viewportRect; }
 
 	/// <summary>
+	/// 그릴 대상 텍스처. nullptr이면 백버퍼에 그린다. (Unity의 Camera.targetTexture)
+	/// </summary>
+	RenderTexture* GetTargetTexture()const { return m_targetTexture; }
+
+	/// <summary>
+	/// 이 카메라가 게임용인지 에디터 Scene 창용인지 반환
+	/// </summary>
+	CameraType GetCameraType() const { return m_cameraType; }
+
+	/// <summary>
 	/// 카메라의 위치 설정(view 행렬에 반영)
 	/// </summary>
 	void SetPosition(XMVECTOR pos) { m_position = pos; }
@@ -89,6 +105,17 @@ public:
 	/// </summary>
 	void SetViewRect(const XMFLOAT4& rect) { m_viewportRect = rect; }
 
+	/// <summary>
+	/// 그릴 대상 텍스처를 설정한다. 텍스처는 카메라보다 오래 살아 있어야 한다
+	/// </summary>
+	void SetTargetTexture(RenderTexture* texture) { m_targetTexture = texture; }
+
+	/// <summary>
+	/// 카메라 용도(Game / SceneView)를 설정한다
+	/// </summary>
+	void SetCameraType(CameraType type) { m_cameraType = type; }
+
+
 
 private:
 	void RecalculateProjection();
@@ -111,5 +138,7 @@ private:
 	XMFLOAT4 m_backgroundColor = { 0.0f, 0.2f, 0.4f, 1.0f };
 	XMFLOAT4 m_viewportRect = { 0.0f, 0.0f, 1.0f, 1.0f };
 
+	RenderTexture* m_targetTexture = nullptr;
+	CameraType m_cameraType = CameraType::Game;
 };
 
