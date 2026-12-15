@@ -36,7 +36,7 @@ void CameraComponent::SyncTransform()
 	const XMVECTOR up = XMVector3Normalize(world.r[1]);
 
 	m_camera.SetPosition(position);
-	m_camera.SetLookAt(forward);
+	m_camera.SetLookAt(XMVectorAdd(position, forward));
 	m_camera.SetUp(up);
 }
 

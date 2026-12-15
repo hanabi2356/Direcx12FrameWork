@@ -175,9 +175,11 @@ void InspectorPanel::Draw(EditorContext& context)
 
 	CameraComponent* cameraComponent = selected->GetComponent<CameraComponent>();
 
-	if (cameraComponent == nullptr) return;
+	if (cameraComponent != nullptr)
+	{
+		DrawCamera(cameraComponent);
+	}
 
-	DrawCamera(cameraComponent);
 
 	if (MeshRenderer* meshRenderer = selected->GetComponent<MeshRenderer>())
 	{
