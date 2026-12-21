@@ -29,7 +29,7 @@ Directx12를 이용한 게임 엔진 FrameWork
 - [ ] 편의 단축키: Ctrl+D 복제, F 선택 오브젝트로 포커스
 - [ ] Game 창에 그릴 카메라가 없을 때 "No cameras rendering" 표시 (지금은 마지막 프레임이 남음)
 - [ ] Camera.main처럼 메인 카메라를 자동으로 찾는 방식 (지금은 id를 FrameWorkMain에 고정)
-- [ ] ImGui docking 브랜치로 교체해 창 도킹 지원
+- [x] ImGui docking 브랜치로 교체해 창 도킹 지원
 
 ## 3. 데이터 / 실행
 - [ ] Scene 저장 / 불러오기 (JSON 직렬화)
