@@ -14,7 +14,7 @@ Directx12를 이용한 게임 엔진 FrameWork
 
 # 앞으로 할 일
 ## 1. 엔진 기반 (우선)
-- [ ] 창 크기 변경 대응: Window에서 WM_SIZE 처리 → EngineGraphicsCore::OnResize 호출 (지금은 OnResize가 있어도 불리지 않음)
+- [x] 창 크기 변경 대응: Window에서 WM_SIZE 처리 → EngineGraphicsCore::OnResize 호출 (지금은 OnResize가 있어도 불리지 않음)
 - [ ] ImGui SRV 슬롯 관리: AllocateImGuiSrv가 인덱스를 늘리기만 하고 반납이 없음 → RenderTexture::Release 시 슬롯 반환(free list)
 - [ ] 카메라 / RenderTexture 개수 제한(MaxCameraCount, MaxRenderTextureCount = 4)을 늘릴 수 있는 구조로 변경
 - [ ] Material / Shader 분리: 지금은 MeshRenderer가 색만 가짐 → Material(셰이더 + 파라미터) 도입
