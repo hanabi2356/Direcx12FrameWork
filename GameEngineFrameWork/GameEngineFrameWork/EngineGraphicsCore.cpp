@@ -242,6 +242,15 @@ void EngineGraphicsCore::OnResize()
 	m_scissorRect = { 0, 0, static_cast<LONG>(m_clientWidth), static_cast<LONG>(m_clientHeight) };
 }
 
+void EngineGraphicsCore::Resize(int width, int height)
+{
+	if (width <= 0 || height <= 0) return;
+
+	m_clientWidth = width;
+	m_clientHeight = height;
+	OnResize();
+}
+
 void EngineGraphicsCore::FlushCommandQueue()
 {
 	m_currentFence++;

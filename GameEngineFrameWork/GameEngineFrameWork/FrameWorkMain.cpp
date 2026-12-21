@@ -20,10 +20,15 @@
 /// <summary>
 /// 프로그램 진입점
 /// 윈도우를 만들고 서브시스템을 Engine에 등록한 뒤 메인 루프를 돌린다.
+/// 창 크기가 바뀌면 프레임을 시작하기 전에 백버퍼 크기를 맞춘다
 /// 화면을 좌우로 나눠 왼쪽은 에디터(Scene) 카메라, 오른쪽은 고정된 Game 카메라로 같은 씬을 그린다
 /// 각 카메라의 aspect는 자기 뷰포트 크기(전체 크기 * 영역 비율) 기준으로 계산한다
 /// 새 시스템은 Register 한 줄만 추가하면 초기화 / 업데이트 / 종료에 자동으로 포함된다
 /// </summary>
+/// <param name="hInstance">프로그램 인스턴스 핸들</param>
+/// <param name="hPrevInstance">사용하지 않음 (항상 nullptr)</param>
+/// <param name="lpCmdLine">명령줄 인자 (사용하지 않음)</param>
+/// <param name="nCmdShow">창 표시 방식 (사용하지 않음)</param>
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	_In_opt_ HINSTANCE hPrevInstance,
 	_In_ LPWSTR lpCmdLine,
@@ -138,6 +143,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	while (window.ProcessMessages())
 	{
+		int resizeWidth = 0;
+		int resizeHeight = 0;
+		if (window.ConsumeResize(resizeWidth, resizeHeight))
+		{
+			EngineGraphicsCore::GetInstance()->Resize(resizeWidth, resizeHeight);
+		}
+
 		engine->Update();
 
 		editor.Draw();            // UI 그리기 + 생성/삭제/부모 변경 적용

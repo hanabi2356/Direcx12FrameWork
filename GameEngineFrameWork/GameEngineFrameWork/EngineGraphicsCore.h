@@ -120,12 +120,47 @@ public:
 		RootParam_ObjectCB = 1, // b1: world / color
 	};
 
+	/// <summary>
+	/// 멤버를 기본값으로 초기화한다 (디바이스 생성은 Initialize에서 한다)
+	/// </summary>
 	EngineGraphicsCore();
+
+	/// <summary>
+	/// ShutDown을 호출해 남은 리소스를 정리한다
+	/// </summary>
 	~EngineGraphicsCore();
 
+	/// <summary>
+	/// 디바이스 / 커맨드 객체 / 스왑체인 / 힙 / 파이프라인을 만든다. 살패하면 false
+	/// </summary>
+	/// <param name="hWnd">스왑체인을 연결할 창 핸들</param>
+	/// <param name="width">백버퍼 너비(픽셀)</param>
+	/// <param name="height">백버퍼 높이(픽셀)</param>
+	/// <returns></returns>
 	bool Initialize(HWND hWnd, int width, int height);
+
+	/// <summary>
+	/// GPU 작업을 기다린 뒤 그래픽스 리소스를 해제한다
+	/// </summary>
 	void ShutDown();
+
+	/// <summary>
+	/// 현재 m_clientWidth / m_clientHeight 크기로 백버퍼, 깊이 버퍼, 화면 뷰포트를 다시 만든다
+	/// </summary>
 	void OnResize();
+
+	/// <summary>
+	/// 화면 크기를 갱신하고 OnResize로 버퍼를 다시 만든다. 0 이하의 크기는 무시한다
+	/// 커맨드 리스트를 다시 쓰므로 BeginFrame ~ EndFrame 사이에서 호출하면 안 된다
+	/// </summary>
+	/// <param name="width">새 클라이언트 너비(픽셀)</param>
+	/// <param name="height">새 클라이언트 높이(픽셀)</param>
+	void Resize(int width, int height);
+
+
+	/// <summary>
+	/// 지금까지 제출한 GPU 작업이 모두 끝날 때까지 기다린다
+	/// </summary>
 	void FlushCommandQueue();
 
 	/// <summary>
@@ -137,15 +172,35 @@ public:
 	/// 카메라마다 한 번: cameraIndex번 프레임 상수버퍼 칸에 View / Projection을 쓰고 바인딩 한 뒤,
 	/// 카메라 뷰포트를 설정하고 그 영역만 ClearFlags에 따라 지운다. 칸 수를 넘으면 false를 반환
 	/// </summary>
+	/// <param name="camera">그릴 카메라</param>
+	/// <param name="cameraIndex">프레임 상수버퍼 칸 번호 (0부터 MaxCameraCount - 1까지)</param>
 	bool BeginCamera(const Camera& camera, UINT cameraIndex);
 
 	/// <summary>
 	/// 카메라 그리기 끝: RenderTexture에 그렸으면 SRV 상태로 되돌리고 백버퍼를 다시 바인딩 한다
 	/// </summary>
+	/// <param name="camera">BeginCamera에 넘겼던 카메라</param>
 	void EndCamera(const Camera& camera);
 
+	/// <summary>
+	/// 현재 렌더 타겟의 색 / 깊이를 플래그에 따라 지운다
+	/// </summary>
+	/// <param name="flag">지울 대상 (색 + 깊이 또는 깊이만)</param>
+	/// <param name="color">배경색 (RGBA)</param>
+	/// <param name="rect">지울 영역(픽셀)</param>
+	/// <param name="depth">깊이 초기값</param>
+	/// <param name="stencil">스텐실 초기값</param>
 	void Clear(Camera::ClearFlags flag, const XMFLOAT4& color, const D3D12_RECT& rect, float depth = 1.0f, UINT8 stencil = 0);
+
+	/// <summary>
+	/// 뷰포트와 같은 영역의 Scissor를 함께 설정한다
+	/// </summary>
+	/// <param name="viewport">설정할 뷰포트(픽셀)</param>
 	void SetViewport(const D3D12_VIEWPORT& viewport);
+
+	/// <summary>
+	/// 백버퍼를 PRESENT 상태로 바꾸고 커맨드 리스트를 실행한 뒤 화면에 표시한다
+	/// </summary>
 	void EndFrame();
 
 	/// <summary>
@@ -159,6 +214,12 @@ public:
 	/// </summary>
 	void BindWireframePipeline();
 
+	/// <summary>
+	/// ImGui SRV 힙의 다음 빈 칸을 내준다. 남은 칸이 없으면 false
+	/// </summary>
+	/// <param name="outCpu">할당된 칸의 CPU 핸들을 받을 변수</param>
+	/// <param name="outGpu">할당된 칸의 GPU 핸들을 받을 변수</param>
+	/// <returns></returns>
 	bool AllocateImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE& outCpu, D3D12_GPU_DESCRIPTOR_HANDLE& outGpu);
 
 	/// <summary>
@@ -171,7 +232,14 @@ public:
 	/// </summary>
 	void OnShutdown() override { ShutDown(); }
 
+	/// <summary>
+	/// 현재 화면(백버퍼) 너비를 반환한다
+	/// </summary>
 	int GetClientWidth() const { return m_clientWidth; }
+
+	/// <summary>
+	/// 현재 화면(백버퍼) 높이를 반환한다
+	/// </summary>
 	int GetClientHeight() const { return m_clientHeight; }
 
 	/// <summary>
@@ -190,17 +258,37 @@ public:
 	/// </summary>
 	DXGI_FORMAT GetDepthStencilFormat() const { return m_depthStencilFormat; }
 
-/// <summary>
-/// Imgui Test
-/// </summary>
+
 public:
+	/// <summary>
+	/// D3D12 Device 반환
+	/// </summary>
 	ID3D12Device* GetDevice() const { return m_device.Get(); }
+
+	/// <summary>
+	/// 커맨드 큐를 반환한다
+	/// </summary>
 	ID3D12CommandQueue* GetCommandQueue() const { return m_cmdQueue.Get(); }
+
+	/// <summary>
+	/// 프레임 기록에 쓰는 커맨드 리스트를 반환한다
+	/// </summary>
 	ID3D12GraphicsCommandList* GetCommandList() const { return m_cmdList.Get(); }
+
+	/// <summary>
+	/// ImGui 폰트와 RenderTexture가 쓰는 SRV 힙을 반환한다
+	/// </summary>
 	ID3D12DescriptorHeap* GetImGuiSrvHeap() const { return m_imguiSrvHeap.Get(); }
 
 private:
+	/// <summary>
+	/// 현재 백버퍼의 RTV 핸들을 반환한다
+	/// </summary>
 	D3D12_CPU_DESCRIPTOR_HANDLE CurrentBackBufferView() const;
+
+	/// <summary>
+	/// 기본 깊이 버퍼의 DSV 핸들을 반환한다
+	/// </summary>
 	D3D12_CPU_DESCRIPTOR_HANDLE DepthStencilView() const;
 
 	/// <summary>
@@ -211,10 +299,17 @@ private:
 	/// <summary>
 	/// 뷰포트 영역을 정수 사각형(Scissor / Clear 영역)으로 바꾼다
 	/// </summary>
+	/// <param name="viewport">변환할 뷰포트(픽셀)</param>
 	static D3D12_RECT ToRect(const D3D12_VIEWPORT& viewport);
 
+	/// <summary>
+	/// 카메라 수만큼 칸을 가진 프레임 상수버퍼를 만들고 매핑한다
+	/// </summary>
 	bool CreateFrameConstantBuffer();
 
+	/// <summary>
+	/// b0(프레임), b1(오브젝트) 상수버퍼를 쓰는 루트 시그니처를 만든다
+	/// </summary>
 	bool BuildRootSignature();
 
 	/// <summary>
@@ -227,6 +322,10 @@ private:
 	/// <returns></returns>
 	bool CompileShader(const wchar_t* file, const char* entry, const char* target, ComPtr<ID3DBlob>& outBlob);
 
+	/// <summary>
+	/// 셰이더를 컴파일하고 기본 / 와이어프레임 PSO를 만든다
+	/// </summary>
+	/// <returns></returns>
 	bool BuildPipelineState();
 	
 	
