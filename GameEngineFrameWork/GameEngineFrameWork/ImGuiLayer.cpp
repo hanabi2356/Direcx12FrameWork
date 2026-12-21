@@ -9,12 +9,14 @@
 /// <summary>
 /// ImGui 컨텍스트를 만들고, 그래픽스 코어의 디바이스 / 큐 / 전용 SRV 힙으로 DX12 백엔드를 초기화한다.
 /// </summary>
+/// <param name="context">창 핸들과 초기 화면 크기</param>
 bool ImGuiLayer::OnInitialize(const EngineContext& context)
 {
 	auto* graphics = EngineGraphicsCore::GetInstance();
 
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
+	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 	ImGui::StyleColorsDark();
 	if (ImGui_ImplWin32_Init(context.hWnd) == false)
 		return false;

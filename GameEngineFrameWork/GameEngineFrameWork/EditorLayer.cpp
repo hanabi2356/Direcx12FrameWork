@@ -8,12 +8,16 @@
 #include "Renderer.h"
 #include "InputManager.h"
 #include "imgui.h"
+#include "imgui_internal.h"
 
 // ===================== EditorContext =====================
 
 /// <summary>
 /// 패널들이 함께 쓸 씬 / 메시 목록 / 카메라를 연결한다.
 /// </summary>
+/// <param name="scene">편집할 씬</param>
+/// <param name="meshes">공유 메시 목록</param>
+/// <param name="camera">Scene 창의 에디터 카메라</param>
 EditorContext::EditorContext(Scene& scene, MeshLibrary& meshes, EditorCamera& camera)
 	:m_scene(scene), m_meshes(meshes), m_camera(camera)
 {
@@ -31,6 +35,7 @@ GameObject* EditorContext::GetSelected() const
 /// <summary>
 /// 오브젝트를 선택한다. nullptr이면 선택 해제
 /// </summary>
+/// <param name="gameObject">선택할 오브젝트</param>
 void EditorContext::Select(GameObject* gameObject)
 {
 	m_selectedId = gameObject ? gameObject->GetId() : 0;
@@ -39,6 +44,8 @@ void EditorContext::Select(GameObject* gameObject)
 /// <summary>
 /// 생성 요청을 쌓는다. meshName이 비어 있으면 빈 오브젝트를 만든다.
 /// </summary>
+/// <param name="meshName">붙일 메시 이름</param>
+/// <param name="parentId">부모 오브젝트 id (0이면 루트)</param>
 void EditorContext::RequestCreate(const std::string& meshName, uint64_t parentId)
 {
 	EditorCommand command;
@@ -51,6 +58,7 @@ void EditorContext::RequestCreate(const std::string& meshName, uint64_t parentId
 /// <summary>
 /// 파괴 요청을 쌓는다.
 /// </summary>
+/// <param name="targetId">삭제할 오브젝트 id</param>
 void EditorContext::RequestDestroy(uint64_t targetId)
 {
 	EditorCommand command;
@@ -62,6 +70,8 @@ void EditorContext::RequestDestroy(uint64_t targetId)
 /// <summary>
 /// 부모 변경 요청을 쌓는다. newParentId가 0이면 루트로 옮긴다.
 /// </summary>
+/// <param name="targetId">옮길 오브젝트 id</param>
+/// <param name="newParentId">새 부모 id</param>
 void EditorContext::RequestReparent(uint64_t targetId, uint64_t newParentId)
 {
 	EditorCommand command;
@@ -110,6 +120,7 @@ void EditorContext::ExecuteCommands()
 /// 오브젝트를 만들고 선택한다. 부모가 없으면 에디터 카메라의 피벗(화면 중앙 앞)에 놓고,
 /// 메시 이름이 있으면 MeshLibrary의 공유 메시로 MeshRenderer를 붙인다.
 /// </summary>
+/// <param name="command">Create 타입 요청</param>
 void EditorContext::ExecuteCreate(const EditorCommand& command)
 {
 	GameObject* parent = (command.parentId != 0) ? m_scene.FindById(command.parentId) : nullptr;
@@ -132,6 +143,8 @@ void EditorContext::ExecuteCreate(const EditorCommand& command)
 /// <summary>
 /// 빈 오브젝트와 MeshLibrary에 등록된 모든 메시를 생성 메뉴로 보여준다.
 /// </summary>
+/// <param name="context">생성 요청을 받을 에디터 상태</param>
+/// <param name="parentId">생성할 오브젝트의 부모 id (0이면 루트)</param>
 void DrawCreateMenuItems(EditorContext& context, uint64_t parentId)
 {
 	if (ImGui::MenuItem("Create Empty"))
@@ -153,6 +166,9 @@ void DrawCreateMenuItems(EditorContext& context, uint64_t parentId)
 /// <summary>
 /// 공유 컨텍스트를 만든다. 패널은 AddPanel로 따로 추가한다.
 /// </summary>
+/// <param name="scene">편집할 씬</param>
+/// <param name="meshes">공유 메시 목록</param>
+/// <param name="camera">Scene 창의 에디터 카메라</param>
 EditorLayer::EditorLayer(Scene& scene, MeshLibrary& meshes, EditorCamera& camera)
 	:m_context(scene, meshes, camera)
 {
@@ -161,17 +177,19 @@ EditorLayer::EditorLayer(Scene& scene, MeshLibrary& meshes, EditorCamera& camera
 /// <summary>
 /// 패널을 목록 끝에 추가한다.
 /// </summary>
+/// <param name="panel">추가할 패널 (소유권을 넘겨받는다)</param>
 void EditorLayer::AddPanel(std::unique_ptr<IEditorPanel> panel)
 {
 	if (panel) m_panels.push_back(std::move(panel));
 }
 
 /// <summary>
-/// 메인 메뉴 → 패널(Scene 창이 이번 프레임 상태를 기록) → 씬 입력 차다 ㄴ갱싱 -> 단축키 -> 픽킹 순으로 처리하고, 마지막에 요청된 명령을 씬에 적용한다. 입력 차단과 픽킹은 Scene 창 상태가 기록된 뒤여야 하므로 패널 다음에 둔다
+/// 메인 메뉴 → 패널(Scene 창이 이번 프레임 상태를 기록) → 씬 입력 차단 갱신 -> 단축키 -> 픽킹 순으로 처리하고, 마지막에 요청된 명령을 씬에 적용한다. 입력 차단과 픽킹은 Scene 창 상태가 기록된 뒤여야 하므로 패널 다음에 둔다
 /// </summary>
 void EditorLayer::Draw()
 {
 	DrawMainMenu();
+	DrawDockSpace();
 	for (auto& panel : m_panels)
 		panel->Draw(m_context);
 	UpdateSceneInputCapture();
@@ -197,6 +215,44 @@ void EditorLayer::DrawMainMenu()
 		ImGui::EndMenu();
 	}
 	ImGui::EndMainMenuBar();
+}
+
+/// <summary>
+/// 메뉴바를 뺀 화면 전체를 도킹 영역으로 만든다. 창 크기가 바뀌면 영역과 그 안의 패널이 함께 맞춰진다
+/// imgui.ini에 저장된 배치가 있으면 노드가 이미 있으므로, 없을 때만 기본 배치를 만든다
+/// </summary>
+void EditorLayer::DrawDockSpace()
+{
+	const ImGuiID dockSpaceId = ImGui::GetID("EditorDockSpace");
+	if (ImGui::DockBuilderGetNode(dockSpaceId) == nullptr)
+	{
+		BuildDefaultLayout(dockSpaceId);
+	}
+
+	ImGui::DockSpaceOverViewport(dockSpaceId, ImGui::GetMainViewport());
+}
+
+/// <summary>
+/// 전체 영역에서 왼쪽 20%(Hierarchy), 오른쪽 20%(Inspector)를 떼어 내고, 남은 가운데를 위 (Scene) / 아래(Game)로 나눈다
+/// 비율은 "남은 영역" 기준이므로 오른쪽은 남은 80%의 25%로 지정한다
+/// 창 이름은 각 패널이 ImGui::Begin에 쓰는 이름과 같아야 한다
+/// </summary>
+/// <param name="dockSpaceId">배치를 만들 도킹 영역의 ImGui id</param>
+void EditorLayer::BuildDefaultLayout(unsigned int dockSpaceId)
+{
+	ImGui::DockBuilderAddNode(dockSpaceId, ImGuiDockNodeFlags_DockSpace);
+	ImGui::DockBuilderSetNodeSize(dockSpaceId, ImGui::GetMainViewport()->WorkSize);
+
+	ImGuiID centerId = dockSpaceId;
+	const ImGuiID leftId = ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Left, 0.2f, nullptr, &centerId);
+	const ImGuiID rightId = ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Right, 0.25f, nullptr, &centerId);
+	const ImGuiID bottomId = ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Down, 0.5f, nullptr, &centerId);
+
+	ImGui::DockBuilderDockWindow("Hierarchy", leftId);
+	ImGui::DockBuilderDockWindow("Inspector", rightId);
+	ImGui::DockBuilderDockWindow("Scene", centerId);
+	ImGui::DockBuilderDockWindow("Game", bottomId);
+	ImGui::DockBuilderFinish(dockSpaceId);
 }
 
 /// <summary>
