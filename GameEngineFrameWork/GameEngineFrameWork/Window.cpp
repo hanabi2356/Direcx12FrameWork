@@ -30,8 +30,8 @@ LRESULT CALLBACK Window::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM 
 		if (window != nullptr)
 		{
 			window->OnSize(LOWORD(lParam), HIWORD(lParam));
-			break;
 		}
+		break;
 	}
 	case WM_KEYDOWN:
 	case WM_SYSKEYDOWN:
