@@ -110,6 +110,8 @@ private:
 
 	UINT m_nextImGuiSrvIndex = 1;
 
+	std::vector<UINT> m_freeImGuiSrvIndices;
+
 public:
 	/// <summary>
 	/// 루트 시그니처 슬롯 번호 (Basic.hlsl의 b0, b1과 대응)
@@ -215,12 +217,18 @@ public:
 	void BindWireframePipeline();
 
 	/// <summary>
-	/// ImGui SRV 힙의 다음 빈 칸을 내준다. 남은 칸이 없으면 false
+	/// ImGui SRV 힙의 다음 빈 칸을 내준다. 반납된 칸을 먼저 재사용하고, 남은 칸이 없으면 false
 	/// </summary>
 	/// <param name="outCpu">할당된 칸의 CPU 핸들을 받을 변수</param>
 	/// <param name="outGpu">할당된 칸의 GPU 핸들을 받을 변수</param>
 	/// <returns></returns>
 	bool AllocateImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE& outCpu, D3D12_GPU_DESCRIPTOR_HANDLE& outGpu);
+
+	/// <summary>
+	/// AllocateImGuiSrv로 받은 칸을 반납한ㅂ다. GPU가 그 칸을 다 쓴 뒤에, 할당 한 번당 한 번만 호출해야한다
+	/// </summary>
+	/// <param name="gpu"></param>
+	void FreeImGuiSrv(D3D12_GPU_DESCRIPTOR_HANDLE gpu);
 
 	/// <summary>
 	/// ISubsystem: 윈도우 핸들과 화면 크기로 디바이스 / 스왑체인 초기화

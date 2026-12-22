@@ -11,7 +11,10 @@ RenderTexture::~RenderTexture()
 
 /// <summary>
 /// 힙과 SRV 칸은 처음 한 번만 확보하고(크기가 바뀌어도 그대로 재사용), 텍스처는 매번 새로 만든다
+/// 힙이나 SRV 칸 확보에 실패하면 Release로 되돌려, 나중에 다시 Create할 수 있게 한다
 /// </summary>
+/// <param name="width">텍스처 가로 크기(픽셀)</param>
+/// <param name="height">텍스처 세로 크기(픽셀)</param> 
 bool RenderTexture::Create(UINT width, UINT height)
 {
     EngineGraphicsCore* graphics = EngineGraphicsCore::GetInstance();
@@ -27,9 +30,12 @@ bool RenderTexture::Create(UINT width, UINT height)
         if(FAILED(device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&m_rtvHeap)))) return false;
 
         desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-        if (FAILED(device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&m_dsvHeap)))) return false;
-
-        if (graphics->AllocateImGuiSrv(m_srvCpu, m_srvGpu) == false) return false;
+        if (FAILED(device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&m_dsvHeap))) ||
+            graphics->AllocateImGuiSrv(m_srvCpu, m_srvGpu) == false)
+        {
+            Release();
+            return false;
+        }
         
     }
 
@@ -57,13 +63,22 @@ bool RenderTexture::Resize(UINT width, UINT height)
 }
 
 /// <summary>
-/// 텍스처와 힙을 해제. SRV 칸은 헨진 종료까지 반납하지 않는다 (텍스처 수가 고정이라 유지)
+/// 텍스처와 힙을 해제, 가지고 있던 ImGui SRV 칸을 반납한다
+/// 핸들을 0으로 비워 두 번 반납하지 않게 하고, 칸이 없으면 싱글톤에 접근하지 않는다
+/// (DestroyManager 이후 소멸자에서 불려도 EngineGraphicsCore가 다시 만들어지지 않는다)
 /// </summary>
 void RenderTexture::Release()
 {
     ReleaseResources();
     m_rtvHeap.Reset();
     m_dsvHeap.Reset();
+
+    if (m_srvGpu.ptr != 0)
+    {
+        EngineGraphicsCore::GetInstance()->FreeImGuiSrv(m_srvGpu);
+        m_srvCpu = {};
+        m_srvGpu = {};
+    }
 }
 
 

@@ -387,15 +387,44 @@ void EngineGraphicsCore::BindWireframePipeline()
 /// </summary>
 bool EngineGraphicsCore::AllocateImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE& outCpu, D3D12_GPU_DESCRIPTOR_HANDLE& outGpu)
 {
-	if (m_imguiSrvHeap == nullptr || m_nextImGuiSrvIndex > MaxRenderTextureCount) return false;
+	if (m_imguiSrvHeap == nullptr) return false;
+
+	UINT index = 0;
+	if (m_freeImGuiSrvIndices.empty() == false)
+	{
+		index = m_freeImGuiSrvIndices.back();
+		m_freeImGuiSrvIndices.pop_back();
+	}
+	else
+	{
+		if (m_nextImGuiSrvIndex > MaxRenderTextureCount) return false;
+		index = m_nextImGuiSrvIndex++;
+	}
  
 	outCpu = m_imguiSrvHeap->GetCPUDescriptorHandleForHeapStart();
 	outGpu = m_imguiSrvHeap->GetGPUDescriptorHandleForHeapStart();
-	outCpu.ptr += static_cast<SIZE_T>(m_nextImGuiSrvIndex) * m_cbvSrvUavDescriptorSize;
-	outGpu.ptr += static_cast<UINT64>(m_nextImGuiSrvIndex) * m_cbvSrvUavDescriptorSize;
+	outCpu.ptr += static_cast<SIZE_T>(index) * m_cbvSrvUavDescriptorSize;
+	outGpu.ptr += static_cast<UINT64>(index) * m_cbvSrvUavDescriptorSize;
 
-	++m_nextImGuiSrvIndex;
 	return true;
+}
+
+/// <summary>
+/// GPU 핸들과 힙 시작 주소의 차이로 칸 번호를 구해 free list에 넣는다
+/// 폰트용 0번 칸이나 아직 내준 적 없는 칸이면 무시한다
+/// </summary>
+/// <param name="gpu">반납할 칸의 GPU 핸들 (AllocateImGuiSrv의 outGpu로 받은 값)</param>
+void EngineGraphicsCore::FreeImGuiSrv(D3D12_GPU_DESCRIPTOR_HANDLE gpu)
+{
+	if (m_imguiSrvHeap == nullptr) return;
+
+	const UINT64 heapStart = m_imguiSrvHeap->GetGPUDescriptorHandleForHeapStart().ptr;
+	if (gpu.ptr <= heapStart) return;
+
+	const UINT64 index = (gpu.ptr - heapStart) / m_cbvSrvUavDescriptorSize;
+	if (index == 0 || index >= m_nextImGuiSrvIndex) return;
+
+	m_freeImGuiSrvIndices.push_back(static_cast<UINT>(index));
 }
 
 

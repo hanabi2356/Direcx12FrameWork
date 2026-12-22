@@ -69,6 +69,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		return -1;
 	}
 
+
 	// ---- Scene 카메라 (에디터 전용, 기즈모 표시) ----
 	Camera camera;
 	camera.SetCameraType(Camera::CameraType::SceneView);
