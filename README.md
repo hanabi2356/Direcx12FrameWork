@@ -13,11 +13,11 @@ Directx12를 이용한 게임 엔진 FrameWork
 - [x] CameraComponent (Main Camera를 GameObject로 관리)
 - [x] 창 크기 변경 대응: Window에서 WM_SIZE 처리 → EngineGraphicsCore::OnResize 호출 (지금은 OnResize가 있어도 불리지 않음)
 - [x] ImGui docking 브랜치로 교체해 창 도킹 지원
+- [x] ImGui SRV 슬롯 관리: AllocateImGuiSrv가 인덱스를 늘리기만 하고 반납이 없음 → RenderTexture::Release 시 슬롯 반환(free list)
 
 
 # 앞으로 할 일
 ## 1. 엔진 기반 (우선)
-- [ ] ImGui SRV 슬롯 관리: AllocateImGuiSrv가 인덱스를 늘리기만 하고 반납이 없음 → RenderTexture::Release 시 슬롯 반환(free list)
 - [ ] 카메라 / RenderTexture 개수 제한(MaxCameraCount, MaxRenderTextureCount = 4)을 늘릴 수 있는 구조로 변경
 - [ ] Material / Shader 분리: 지금은 MeshRenderer가 색만 가짐 → Material(셰이더 + 파라미터) 도입
 - [ ] 텍스처 로딩 (WIC 또는 DDS) + ResourceManager로 리소스 공유 / 해제 관리
@@ -35,6 +35,7 @@ Directx12를 이용한 게임 엔진 FrameWork
 ## 3. 데이터 / 실행
 - [ ] Scene 저장 / 불러오기 (JSON 직렬화)
 - [ ] Play / Stop 모드 (재생 전 Scene 상태 저장 후 복원)
+
 # 사용된 기술 레포트 (디잔인 패턴, 알고리즘 등등)
 
 # 이슈 레포트
