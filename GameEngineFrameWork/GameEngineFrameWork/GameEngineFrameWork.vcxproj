@@ -161,6 +161,7 @@
     <ClInclude Include="targetver.h" />
     <ClInclude Include="TimeManager.h" />
     <ClInclude Include="Transform.h" />
+    <ClInclude Include="TransformGizmo.h" />
     <ClInclude Include="ViewportPanel.h" />
     <ClInclude Include="Window.h" />
   </ItemGroup>
@@ -195,6 +196,7 @@
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="TimeManager.cpp" />
     <ClCompile Include="Transform.cpp" />
+    <ClCompile Include="TransformGizmo.cpp" />
     <ClCompile Include="ViewportPanel.cpp" />
     <ClCompile Include="Window.cpp" />
   </ItemGroup>

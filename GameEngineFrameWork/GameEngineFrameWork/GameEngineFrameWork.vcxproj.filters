@@ -144,6 +144,9 @@
     <ClInclude Include="CameraComponent.h">
       <Filter>Component</Filter>
     </ClInclude>
+    <ClInclude Include="TransformGizmo.h">
+      <Filter>Editor</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="GameEngineFrameWork.cpp">
@@ -235,6 +238,9 @@
     </ClCompile>
     <ClCompile Include="CameraComponent.cpp">
       <Filter>Component</Filter>
+    </ClCompile>
+    <ClCompile Include="TransformGizmo.cpp">
+      <Filter>Editor</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
