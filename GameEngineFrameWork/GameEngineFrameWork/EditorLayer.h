@@ -3,6 +3,7 @@
 #include<memory>
 #include<string>
 #include<vector>
+#include "TransformGizmo.h"
 
 class Scene;
 class GameObject;
@@ -217,7 +218,7 @@ private:
 	void UpdateSceneInputCapture();
 
 	/// <summary>
-	/// 에디터 단축키를 처리한다
+	/// 에디터 단축키를 처리한다 (Delete: 삭제, W / E / R: 이동 / 회전 / 크기 기즈모)
 	/// </summary>
 	void HandleShortcuts();
 
@@ -227,5 +228,6 @@ private:
 	void HandleScenePicking();
 
 	EditorContext m_context;
+	TransformGizmo m_gizmo;
 	std::vector<std::unique_ptr<IEditorPanel>> m_panels;
 };

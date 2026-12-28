@@ -47,7 +47,7 @@ namespace
     {
         XMFLOAT4 clip;
         XMStoreFloat4(&clip, XMVector4Transform(XMVectorSetW(point, 1.0f), frame.viewProjection));
-        if (clip.w < 1e3f) return false;
+        if (clip.w < 1e-3f) return false;
 
         out.x = frame.view.x + (clip.x / clip.w * 0.5f + 0.5f) * frame.view.width;
         out.y = frame.view.y + (0.5f - clip.y / clip.w * 0.5f) * frame.view.height;
@@ -151,8 +151,8 @@ namespace
         {
             t = (std::max)(0.0f, (std::min)(1.0f, ((point.x - start.x) * dx + (point.y - 
                 start.y) * dy) / lengthSqr));
-            return hypotf(point.x - (start.x + dx * t), point.y - (start.y + dy * t));
         }
+        return hypotf(point.x - (start.x + dx * t), point.y - (start.y + dy * t));
     }
 
     /// <summary>
@@ -320,8 +320,8 @@ void TransformGizmo::Draw(EditorContext& context)
                     {
                         drawList->AddLine(start, end, color, 2.5f);
                     }
-                    continue;
                 }
+                continue;
             }
 
             if (GetAxisSegment(frame, axis, start, end) == false) continue;

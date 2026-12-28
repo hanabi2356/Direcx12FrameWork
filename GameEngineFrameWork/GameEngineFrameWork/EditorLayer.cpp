@@ -194,7 +194,10 @@ void EditorLayer::Draw()
 		panel->Draw(m_context);
 	UpdateSceneInputCapture();
 	HandleShortcuts();
-	HandleScenePicking();
+	if (m_gizmo.Update(m_context) == false)
+	{
+		HandleScenePicking();
+	}
 
 	m_context.ExecuteCommands();
 }
@@ -267,14 +270,33 @@ void EditorLayer::UpdateSceneInputCapture()
 }
 
 /// <summary>
-/// Delete 키로 선택 오브젝트를 삭제한다. 텍스트 입력 중에는 무시한다.
+/// Delete 키로 선택 오브젝트를 삭제하고, W / E / R로 이동 / 회전 / 크기 기즈모를 고른다. 텍스트 입력 중에는 무시한다.
+/// 우클릭 중의 W / E는 카메라 비행 이동이고 Ctrl 조합은 다른 단축키이므로, 그때는 기즈모를 바꾸지 않는다
 /// </summary>
 void EditorLayer::HandleShortcuts()
 {
 	if (ImGui::GetIO().WantTextInput) return;
 
 	if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) && m_context.GetSelected() != nullptr)
+	{
 		m_context.RequestDestroy(m_context.GetSelectedId());
+	}
+
+	if (InputManager::GetInstance()->IsKeyPressed(VK_RBUTTON) || ImGui::GetIO().KeyCtrl) return;
+
+	//ImGui::IsKeyPressed(입력을 받을 키, 키를 꾹 눌렀을 때 반복 입력을 허용할지에 대한 bool 값)
+	if (ImGui::IsKeyPressed(ImGuiKey_W, false))
+	{
+		m_gizmo.SetMode(TransformGizmo::Mode::Move);
+	}
+	if (ImGui::IsKeyPressed(ImGuiKey_E, false))
+	{
+		m_gizmo.SetMode(TransformGizmo::Mode::Rotate);
+	}
+	if (ImGui::IsKeyPressed(ImGuiKey_R, false))
+	{
+		m_gizmo.SetMode(TransformGizmo::Mode::Scale);
+	}
 }
 
 /// <summary>
@@ -304,16 +326,18 @@ void EditorLayer::HandleScenePicking()
 }
 
 /// <summary>
-/// 선택된 오브젝트가 계층상 활성이고 메시가 있으면 주황색 와이어프레임으로 겹쳐 그리게 한다.
+/// Transform 기즈모를 Scene 창 위에 그리고, 선택된 오브젝트가 계층상 활성이고 메시가 있으면 주황색 와이어프레임으로 겹쳐 그리게 한다.
+/// 기즈모는 메시가 없는 오브젝트 (카메라, 빈 오브젝트)에도 필요하므로 메시 검사보다 먼저 그린다
 /// </summary>
 void EditorLayer::SubmitGizmos(Renderer& renderer)
 {
+	m_gizmo.Draw(m_context);
+
 	GameObject* selected = m_context.GetSelected();
 	if (selected == nullptr || selected->IsActiveInHierarchy() == false) return;
 
 	const MeshRenderer* meshRenderer = selected->GetComponent<MeshRenderer>();
 	if (meshRenderer == nullptr || meshRenderer->GetMesh() == nullptr) return;
 
-	renderer.SubmitWireframe(meshRenderer->GetMesh().get(), selected->GetTransform()->GetWorldMatrix(),
-		DirectX::XMFLOAT4(1.0f, 0.55f, 0.1f, 1.0f));
+	renderer.SubmitWireframe(meshRenderer->GetMesh().get(), selected->GetTransform()->GetWorldMatrix(),DirectX::XMFLOAT4(1.0f, 0.55f, 0.1f, 1.0f));
 }
