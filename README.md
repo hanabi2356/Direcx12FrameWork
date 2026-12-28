@@ -14,7 +14,7 @@ Directx12를 이용한 게임 엔진 FrameWork
 - [x] 창 크기 변경 대응: Window에서 WM_SIZE 처리 → EngineGraphicsCore::OnResize 호출 (지금은 OnResize가 있어도 불리지 않음)
 - [x] ImGui docking 브랜치로 교체해 창 도킹 지원
 - [x] ImGui SRV 슬롯 관리: AllocateImGuiSrv가 인덱스를 늘리기만 하고 반납이 없음 → RenderTexture::Release 시 슬롯 반환(free list)
-
+- [x] Transform 기즈모 (이동 / 회전 / 크기 핸들, W/E/R 단축키)
 
 # 앞으로 할 일
 ## 1. 엔진 기반 (우선)
@@ -24,7 +24,6 @@ Directx12를 이용한 게임 엔진 FrameWork
 - [ ] 조명: Light 컴포넌트 (Directional → Point / Spot), 조명 상수 버퍼
 
 ## 2. 에디터 기능
-- [ ] Transform 기즈모 (이동 / 회전 / 크기 핸들, W/E/R 단축키)
 - [ ] 카메라 같은 메시 없는 오브젝트 표시와 픽킹 (아이콘 / 카메라 프러스텀 기즈모)
 - [ ] Inspector "Add Component" 메뉴 (컴포넌트 등록 방식으로 바꿔 InspectorPanel 하드코딩 제거)
 - [ ] Undo / Redo (EditorCommand를 되돌릴 수 있는 명령으로 확장)
