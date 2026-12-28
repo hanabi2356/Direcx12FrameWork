@@ -112,11 +112,11 @@ bool EngineGraphicsCore::Initialize(HWND hWnd, int width, int height)
 
 	D3D12_DESCRIPTOR_HEAP_DESC desc = {};
 	desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-	desc.NumDescriptors = 1 + MaxRenderTextureCount; 
+	desc.NumDescriptors = ImGuiSrvHeapCapacity; 
 	desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-	m_device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&m_imguiSrvHeap));
+	if(FAILED(m_device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&m_imguiSrvHeap)))) return false;
 
-	if (CreateFrameConstantBuffer() == false) return false;
+	if (EnsureFrameCBCapacity(InitialCameraCapacity) == false) return false;
 	if (BuildRootSignature() == false) return false;
 	if (BuildPipelineState() == false) return false;
 
@@ -140,6 +140,7 @@ void EngineGraphicsCore::ShutDown()
 	}
 	m_frameCB.Reset();
 	m_frameCBGroupAddress = 0;
+	m_frameCBCapacity = 0;
 
 	for (int i = 0; i < SwapChainBufferCount; i++)
 	{
@@ -270,10 +271,12 @@ void EngineGraphicsCore::FlushCommandQueue()
 /// 어떤 카메라도 덮지 않는 영역에 이전 프레임 잔상이 남지 않도록 화면 전체를 검정 / 깊이 1로 한 번 지운다.
 /// 카메라별 설정은 BeginCamera에서 한다
 /// </summary>
-void EngineGraphicsCore::BeginFrame()
+void EngineGraphicsCore::BeginFrame(UINT cameraCount)
 {
 
 	FlushCommandQueue();
+	EnsureFrameCBCapacity(cameraCount);
+
 	m_cmdAllocator->Reset();
 	m_cmdList->Reset(m_cmdAllocator.Get(), nullptr);
 
@@ -300,12 +303,15 @@ void EngineGraphicsCore::BeginFrame()
 
 /// <summary>
 /// cameraIndex번 프레임 상수버퍼 칸에 이 카메라의 View / Projection을 쓰고 현재 칸으로 바인딩한다
+/// 고정된 최대치 대신 현재 확보된 칸 수(m_frameCBCapacity)로 범위를 검사한다
 /// 커맨드 리스트는 나중에 실행되므로 카메라마다 다른 칸을 써야 서로 덮어쓰지 않는다
 /// 이어서 viewportRect(0~1 비율)로 뷰포트를 계산해 설정하고, 그 영역만 ClearFlags에 따라 지운다
 /// </summary>
+/// <param name="camera">그릴 카메라</param>
+/// <param name="cameraIndex">프레임 상수버퍼 칸 번호 (0부터 시작)</param>
 bool EngineGraphicsCore::BeginCamera(const Camera& camera, UINT cameraIndex)
 {
-	if (cameraIndex >= MaxCameraCount || m_frameCBMapped == nullptr) return false;
+	if (cameraIndex >= m_frameCBCapacity || m_frameCBMapped == nullptr) return false;
 
 	FrameConstant fc = {};
 	fc.view = XMMatrixTranspose(camera.GetViewMatrix());
@@ -383,8 +389,11 @@ void EngineGraphicsCore::BindWireframePipeline()
 
 /// <summary>
 /// ImGui SRV 힙의 다음 빈 칸 핸들(CPU/GPU)을 내준다. 0번 칸은 ImGui 폰트가 쓰므로 1번부터 사용
-/// 반납 기능은 없음. (RenderTexture 수가 고정이고, 크기를 바꿔도 같은 칸을 재사용하기 때문)
+/// 반납된 칸(free list)을 먼저 재사용하고, 없으면 아직 쓰지 않은 다음 칸을 내준다
+/// 힙 전체(ImGuiSrvHeapCapacity)를 다 쓰고 있으면 false
 /// </summary>
+/// <param name="outCpu">할당된 칸의 CPU 핸들을 받을 변수</param>
+/// <param name="outGpu">할당된 칸의 GPU 핸들을 받을 변수</param>
 bool EngineGraphicsCore::AllocateImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE& outCpu, D3D12_GPU_DESCRIPTOR_HANDLE& outGpu)
 {
 	if (m_imguiSrvHeap == nullptr) return false;
@@ -397,7 +406,7 @@ bool EngineGraphicsCore::AllocateImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE& outCpu, D
 	}
 	else
 	{
-		if (m_nextImGuiSrvIndex > MaxRenderTextureCount) return false;
+		if (m_nextImGuiSrvIndex >= ImGuiSrvHeapCapacity) return false;
 		index = m_nextImGuiSrvIndex++;
 	}
  
@@ -509,31 +518,52 @@ D3D12_RECT EngineGraphicsCore::ToRect(const D3D12_VIEWPORT& viewport)
 	return rect;
 }
 
-bool EngineGraphicsCore::CreateFrameConstantBuffer()
+bool EngineGraphicsCore::EnsureFrameCBCapacity(UINT count)
 {
-	const UINT size = FrameCBStride * MaxCameraCount;
+	if (m_frameCB && count <= m_frameCBCapacity) return true;
+
+	UINT newCapacity = InitialCameraCapacity;
+	while (newCapacity < count)
+	{
+		newCapacity *= 2;
+	}
 
 	D3D12_HEAP_PROPERTIES heapProps = {};
 	heapProps.Type = D3D12_HEAP_TYPE_UPLOAD;
 
 	D3D12_RESOURCE_DESC desc = {};
 	desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-	desc.Width = size;
+	desc.Width = static_cast<UINT64>(newCapacity) * FrameCBStride;
 	desc.Height = 1;
 	desc.DepthOrArraySize = 1;
 	desc.MipLevels = 1;
 	desc.SampleDesc.Count = 1;
 	desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
-	if (FAILED(m_device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&m_frameCB)))) return false;
+	ComPtr<ID3D12Resource> newBuffer;
+	if (FAILED(m_device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&newBuffer)))) return false;
 
-	m_frameCB->Map(0, nullptr, reinterpret_cast<void**>(&m_frameCBMapped));
+	BYTE* newMapped = nullptr;
+	D3D12_RANGE readRange = { 0,0 }; //CPU는 쓰기만 한다
+	if (FAILED(newBuffer->Map(0, &readRange, reinterpret_cast<void**>(&newMapped)))) return false;
+
+	if (m_frameCB && m_frameCBMapped)
+	{
+		m_frameCB->Unmap(0, nullptr);
+	}
+
+	m_frameCB = newBuffer;
+	m_frameCBMapped = newMapped;
+	m_frameCBCapacity = newCapacity;
 	m_frameCBGroupAddress = m_frameCB->GetGPUVirtualAddress();
 	m_currentFrameCBAddress = m_frameCBGroupAddress;
 
 	return true;
 }
 
+/// <summary>
+/// b0(프레임 상수, VS 전용)과 b1(오브젝트 상수, VS / PS 공용)을 루트 CBV로 갖는 루트 시그니처를 만든다
+/// </summary>
 bool EngineGraphicsCore::BuildRootSignature()
 {
 	D3D12_ROOT_PARAMETER params[2] = {};

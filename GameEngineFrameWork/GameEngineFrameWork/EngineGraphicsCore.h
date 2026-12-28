@@ -18,14 +18,16 @@ class EngineGraphicsCore : public Singleton<EngineGraphicsCore>, public ISubsyst
 {
 public:
 	/// <summary>
-	/// 한 프레임에 그릴 수 있는 최대 카메라 수(프레임 상수버퍼 슬롯 수)
+	/// 프레임 상수버퍼를 처음 만들 때의 칸 수(카메라 한 대당 한 칸)
+	/// 최대치가 아니며, 카메라가 더 많으면 BeginFrame에서 2배씩 늘린다
 	/// </summary>
-	static const UINT MaxCameraCount = 4;
+	static const UINT InitialCameraCapacity = 4;
 
 	/// <summary>
-	/// InGui SRV 힙에 만들 수 있는 최대 RednerTexture 수 (0번 칸은 ImGui 폰트용)
+	/// InGui SRV 힙의 전체 칸 수 (0번 칸은 ImGui 폰트용, 나머지는 RenderTexture용)
+	/// 힙을 교체하면 이미 내준 핸들이 모두 무효가 되므로 늘리지 않고 처음부터 넉넉하게 만든다
 	/// </summary>
-	static const UINT MaxRenderTextureCount = 4;
+	static const UINT ImGuiSrvHeapCapacity = 1024;
 
 private:
 
@@ -112,6 +114,8 @@ private:
 
 	std::vector<UINT> m_freeImGuiSrvIndices;
 
+	UINT m_frameCBCapacity = 0;
+
 public:
 	/// <summary>
 	/// 루트 시그니처 슬롯 번호 (Basic.hlsl의 b0, b1과 대응)
@@ -168,11 +172,12 @@ public:
 	/// <summary>
 	/// 프레임당 한 번: 이전 프레임 대기, 커맨드 리스트 리셋, 백버퍼를 RT 상태로 바꾸고 화면 전체를 지운다
 	/// </summary>
-	void BeginFrame();
+	/// <param name="cameraCount">이번 프레임에 그릴 카메라 수 (이만큼 상수버퍼 칸을 미리 확보한다)</param>
+	void BeginFrame(UINT cameraCount);
 
 	/// <summary>
 	/// 카메라마다 한 번: cameraIndex번 프레임 상수버퍼 칸에 View / Projection을 쓰고 바인딩 한 뒤,
-	/// 카메라 뷰포트를 설정하고 그 영역만 ClearFlags에 따라 지운다. 칸 수를 넘으면 false를 반환
+	/// 카메라 뷰포트를 설정하고 그 영역만 ClearFlags에 따라 지운다. 확보된 칸 수를 넘으면 false를 반환
 	/// </summary>
 	/// <param name="camera">그릴 카메라</param>
 	/// <param name="cameraIndex">프레임 상수버퍼 칸 번호 (0부터 MaxCameraCount - 1까지)</param>
@@ -217,7 +222,7 @@ public:
 	void BindWireframePipeline();
 
 	/// <summary>
-	/// ImGui SRV 힙의 다음 빈 칸을 내준다. 반납된 칸을 먼저 재사용하고, 남은 칸이 없으면 false
+	/// ImGui SRV 힙의 다음 빈 칸을 내준다. 반납된 칸을 먼저 재사용하고, ImGuiSrvHeapCapacity까지 모두 쓰고 있으면 false
 	/// </summary>
 	/// <param name="outCpu">할당된 칸의 CPU 핸들을 받을 변수</param>
 	/// <param name="outGpu">할당된 칸의 GPU 핸들을 받을 변수</param>
@@ -225,7 +230,7 @@ public:
 	bool AllocateImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE& outCpu, D3D12_GPU_DESCRIPTOR_HANDLE& outGpu);
 
 	/// <summary>
-	/// AllocateImGuiSrv로 받은 칸을 반납한ㅂ다. GPU가 그 칸을 다 쓴 뒤에, 할당 한 번당 한 번만 호출해야한다
+	/// AllocateImGuiSrv로 받은 칸을 반납한다. GPU가 그 칸을 다 쓴 뒤에, 할당 한 번당 한 번만 호출해야한다
 	/// </summary>
 	/// <param name="gpu"></param>
 	void FreeImGuiSrv(D3D12_GPU_DESCRIPTOR_HANDLE gpu);
@@ -311,9 +316,12 @@ private:
 	static D3D12_RECT ToRect(const D3D12_VIEWPORT& viewport);
 
 	/// <summary>
-	/// 카메라 수만큼 칸을 가진 프레임 상수버퍼를 만들고 매핑한다
+	/// 프레임 상수버퍼가 count칸 이상이 되도록 보장한다. 부족하면 2배씩 늘린 새 버퍼로 교체한다
+	/// GPU가 기존 버퍼를 다 쓴 뒤, 이번 프레임 명령을 기록하기 전에만 호출해야 한다
 	/// </summary>
-	bool CreateFrameConstantBuffer();
+	/// <param name="count">필요한 칸 수 (카메라 수)</param>
+	/// <returns>칸을 확보했으면 true, 버퍼 생성에 실패하면 false (기존 버퍼는 유지)</returns>
+	bool EnsureFrameCBCapacity(UINT count);
 
 	/// <summary>
 	/// b0(프레임), b1(오브젝트) 상수버퍼를 쓰는 루트 시그니처를 만든다

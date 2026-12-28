@@ -90,7 +90,7 @@ void Engine::Render(const std::vector<Camera*>& cameras)
 	auto* graphics = EngineGraphicsCore::GetInstance();
 	ID3D12GraphicsCommandList* cmdList = graphics->GetCommandList();
 
-	graphics->BeginFrame();
+	graphics->BeginFrame(static_cast<UINT>(cameras.size()));
 
 	UINT cameraIndex = 0;
 	for (Camera* camera : cameras)

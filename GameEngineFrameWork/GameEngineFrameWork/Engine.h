@@ -40,8 +40,10 @@ public:
 
 	/// <summary>
 	/// 목록 순서대로 카메라마다 OnRenderCamera를 호출하고, 마지막에 화면 전체로 OnRender(오버레이)를 호출한다
-	/// 뒤에 있는 카메라가 앞 카메라 위에 그려진다. 최대 EngineGraphicsCore::MaxCameraCount
+	/// 같은 타겟에 그리면 뒤에 있는 카메라가 앞 카메라 위에 그려진다
+	/// 카메라 수에 고정된 최대치는 없으며, 필요한 상수버퍼 칸은 프레임을 시작할 때 자동으로 늘어난다
 	/// </summary>
+	/// <param name="cameras">그릴 순서대로 담은 카메라 목록 (nullptr 항목은 건너뛴다)</param>
 	void Render(const std::vector<Camera*>& cameras);
 
 	/// <summary>
