@@ -15,10 +15,10 @@ Directx12를 이용한 게임 엔진 FrameWork
 - [x] ImGui docking 브랜치로 교체해 창 도킹 지원
 - [x] ImGui SRV 슬롯 관리: AllocateImGuiSrv가 인덱스를 늘리기만 하고 반납이 없음 → RenderTexture::Release 시 슬롯 반환(free list)
 - [x] Transform 기즈모 (이동 / 회전 / 크기 핸들, W/E/R 단축키)
+- [x] 카메라 / RenderTexture 개수 제한(MaxCameraCount, MaxRenderTextureCount = 4)을 늘릴 수 있는 구조로 변경
 
 # 앞으로 할 일
 ## 1. 엔진 기반 (우선)
-- [ ] 카메라 / RenderTexture 개수 제한(MaxCameraCount, MaxRenderTextureCount = 4)을 늘릴 수 있는 구조로 변경
 - [ ] Material / Shader 분리: 지금은 MeshRenderer가 색만 가짐 → Material(셰이더 + 파라미터) 도입
 - [ ] 텍스처 로딩 (WIC 또는 DDS) + ResourceManager로 리소스 공유 / 해제 관리
 - [ ] 조명: Light 컴포넌트 (Directional → Point / Spot), 조명 상수 버퍼
